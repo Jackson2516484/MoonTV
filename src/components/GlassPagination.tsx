@@ -17,6 +17,10 @@ interface GlassPaginationProps {
   onPrev: () => void;
   /** 上一页/下一页之外的文案，默认“加载更多” */
   nextLabel?: string;
+  /** 按需加载的页数上限（如 20），到顶后显示上限提示 */
+  maxPages?: number;
+  /** 是否已到页数上限 */
+  reachedLimit?: boolean;
 }
 
 /**
@@ -33,6 +37,8 @@ export default function GlassPagination({
   onNext,
   onPrev,
   nextLabel = '加载更多',
+  maxPages,
+  reachedLimit = false,
 }: GlassPaginationProps) {
   const pageNo = currentPage + 1;
   return (
@@ -40,7 +46,11 @@ export default function GlassPagination({
       <p className='text-xs text-gray-500 dark:text-gray-400' aria-live='polite'>
         第 {pageNo} 页
         {typeof totalLoaded === 'number' ? ` · 已加载 ${totalLoaded} 条` : ''}
-        {!hasMore && totalLoaded ? ' · 已加载全部' : ''}
+        {reachedLimit && maxPages
+          ? ` · 已到 ${maxPages} 页上限`
+          : !hasMore && totalLoaded
+            ? ' · 已加载全部'
+            : ''}
       </p>
       <div className='glass-tabs liquid-glass flex items-center gap-1'>
         <button
@@ -63,16 +73,26 @@ export default function GlassPagination({
           type='button'
           onClick={onNext}
           disabled={!hasMore || loading}
-          aria-label={hasMore ? nextLabel : '已加载全部'}
+          aria-label={
+            reachedLimit && maxPages
+              ? `已到 ${maxPages} 页上限`
+              : hasMore
+                ? nextLabel
+                : '已加载全部'
+          }
           className='glass-page-chip flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none'
         >
-          {loading ? '加载中…' : nextLabel}
+          {loading ? '加载中…' : reachedLimit && maxPages ? `已到 ${maxPages} 页上限` : nextLabel}
           <ChevronRight className='h-4 w-4' />
         </button>
       </div>
-      {pageSize > 0 && hasMore && (
+      {pageSize > 0 && (
         <p className='text-[11px] text-gray-400 dark:text-gray-500'>
-          每页 {pageSize} 条 · 下滑也会自动加载
+          {reachedLimit && maxPages
+            ? `每页 ${pageSize} 条 · 最多加载 ${maxPages} 页，共 ${maxPages * pageSize} 条`
+            : hasMore
+              ? `每页 ${pageSize} 条 · 下滑也会自动加载`
+              : `每页 ${pageSize} 条`}
         </p>
       )}
     </div>

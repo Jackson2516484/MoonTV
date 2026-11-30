@@ -16,12 +16,20 @@ import GlassPagination from '@/components/GlassPagination';
 import PageLayout from '@/components/PageLayout';
 import VideoCard from '@/components/VideoCard';
 
+/** 按需加载上限：默认只加载第 1 页，下滑 / 点下一页时再一页一页加载，
+ * 最多加载 20 页（每页 25 条，共 500 条），到顶就停，不再请求。 */
+const MAX_PAGES = 20;
+
 function DoubanPageClient() {
   const searchParams = useSearchParams();
   const [doubanData, setDoubanData] = useState<DoubanItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  // 到达 20 页上限后，后面就算接口还有数据也不再加载；
+  // 点“上一页”退回 20 页以内后可以继续加载。
+  const reachedLimit = currentPage >= MAX_PAGES - 1;
+  const effectiveHasMore = hasMore && !reachedLimit;
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectorsReady, setSelectorsReady] = useState(false);
@@ -291,10 +299,10 @@ function DoubanPageClient() {
     customCategories,
   ]);
 
-  // 设置滚动监听
+  // 设置滚动监听：下滑到哨兵处才加载下一页；到 20 页上限就断开监听。
   useEffect(() => {
-    // 如果没有更多数据或正在加载，则不设置监听
-    if (!hasMore || isLoadingMore || loading) {
+    // 如果没有更多数据、已到上限或正在加载，则不设置监听
+    if (!effectiveHasMore || isLoadingMore || loading) {
       return;
     }
 
@@ -305,8 +313,8 @@ function DoubanPageClient() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
-          setCurrentPage((prev) => prev + 1);
+        if (entries[0].isIntersecting && effectiveHasMore && !isLoadingMore) {
+          setCurrentPage((prev) => Math.min(prev + 1, MAX_PAGES - 1));
         }
       },
       { threshold: 0.1 }
@@ -320,7 +328,7 @@ function DoubanPageClient() {
         observerRef.current.disconnect();
       }
     };
-  }, [hasMore, isLoadingMore, loading]);
+  }, [effectiveHasMore, isLoadingMore, loading]);
 
   // 处理选择器变化
   const handlePrimaryChange = useCallback(
@@ -383,9 +391,9 @@ function DoubanPageClient() {
   // 手动翻页兜底：无限滚动哨兵在短屏 / 横屏下可能一直不可见，
   // 此时用户仍可点“加载更多”；上一页回到第 1 页重新加载。
   const handleLoadMore = useCallback(() => {
-    if (!hasMore || isLoadingMore || loading) return;
-    setCurrentPage((prev) => prev + 1);
-  }, [hasMore, isLoadingMore, loading]);
+    if (!effectiveHasMore || isLoadingMore || loading) return;
+    setCurrentPage((prev) => Math.min(prev + 1, MAX_PAGES - 1));
+  }, [effectiveHasMore, isLoadingMore, loading]);
 
   const handlePrevPage = useCallback(() => {
     if (currentPage === 0 || loading || isLoadingMore) return;
@@ -458,8 +466,9 @@ function DoubanPageClient() {
                 ))}
           </div>
 
-          {/* 加载更多：哨兵仍保留做自动加载，下方再加玻璃分页条做手动兜底 */}
-          {hasMore && !loading && (
+          {/* 加载更多：哨兵仍保留做自动加载，下方再加玻璃分页条做手动兜底；
+            到 20 页上限后哨兵消失，不再自动加载 */}
+          {effectiveHasMore && !loading && (
             <div
               ref={(el) => {
                 (
@@ -481,10 +490,12 @@ function DoubanPageClient() {
           {!loading && doubanData.length > 0 && (
             <GlassPagination
               currentPage={currentPage}
-              hasMore={hasMore}
+              hasMore={effectiveHasMore}
               loading={isLoadingMore}
               totalLoaded={doubanData.length}
               pageSize={25}
+              maxPages={MAX_PAGES}
+              reachedLimit={reachedLimit}
               onNext={handleLoadMore}
               onPrev={handlePrevPage}
             />
