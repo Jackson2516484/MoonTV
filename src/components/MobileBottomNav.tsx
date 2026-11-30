@@ -8,6 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useGlassDragSwitch } from './useGlassDragSwitch';
+import { useScrollNavVisibility } from './useScrollNavVisibility';
 
 interface MobileBottomNavProps {
   /**
@@ -83,6 +84,9 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
 
   const activeIndex = navItems.findIndex((item) => isActive(item.href));
 
+  // 底栏平时不挡画面：滚动时藏起来，手指一停就即时浮现。
+  const { idle } = useScrollNavVisibility();
+
   // iOS 27 滑动式流式玻璃：手指按住底栏滑动，玻璃药丸跟手指走，
   // 松手吸附到最近的分页并切换；轻点仍走原来的链接跳转。
   const {
@@ -103,7 +107,9 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   return (
     <nav
       aria-label='主导航'
-      className='glass-bottom-nav liquid-glass liquid-glass-pill lg:hidden'
+      className={`glass-bottom-nav liquid-glass liquid-glass-pill lg:hidden ${
+        idle ? '' : 'glass-bottom-nav--hidden'
+      }`}
     >
       {/* 旧版每项固定 20vw、7 项共 140vw，最后一项要横滑才看得到，
           也没有任何“还有更多”的提示。改成 flex:1 均分，全部常驻可见。 */}

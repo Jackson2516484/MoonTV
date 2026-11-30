@@ -292,6 +292,15 @@ html.dark body {
   padding: 4px;
   /* The ::before specular layer needs a positioning context. */
   isolation: isolate;
+  transition:
+    transform 0.35s var(--glass-spring),
+    opacity 0.3s ease;
+}
+/* 滚动时藏到底部屏幕外，停住时用同一条弹簧曲线浮现。 */
+.glass-bottom-nav--hidden {
+  transform: translateX(-50%) translateY(140%);
+  opacity: 0;
+  pointer-events: none;
 }
 .glass-bottom-nav ul {
   display: flex;
@@ -364,6 +373,15 @@ html.dark body {
   padding-left: max(1rem, var(--moontv-safe-left));
   padding-right: max(1rem, var(--moontv-safe-right));
   z-index: 50;
+  transition:
+    transform 0.35s var(--glass-spring),
+    opacity 0.3s ease;
+}
+/* 向上划 / 停住时从顶部滑出屏幕外，向下划时用同一条弹簧曲线滑回。 */
+.glass-header--hidden {
+  transform: translateY(-110%);
+  opacity: 0;
+  pointer-events: none;
 }
 .glass-header .header-inner {
   display: grid;
