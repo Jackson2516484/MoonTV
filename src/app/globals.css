@@ -40,18 +40,8 @@ input, textarea, [contenteditable] {
   -webkit-user-select: text;
 }
 
-html:not(.dark) body {
-  background: linear-gradient(
-    180deg,
-    #e6f3fb 0%,
-    #eaf3f7 18%,
-    #f7f7f3 38%,
-    #e9ecef 60%,
-    #dbe3ea 80%,
-    #d3dde6 100%
-  );
-  background-attachment: fixed;
-}
+/* 全站底色只由 liquid-glass.css 定（浅色 #e3f1d2 / 深色 #223522），
+ * 这里不再另写一份蓝灰渐变底色，避免两处底色打架变色。 */
 
 /* 自定义滚动条样式 */
 ::-webkit-scrollbar {
