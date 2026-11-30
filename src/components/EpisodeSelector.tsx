@@ -98,6 +98,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     containerRef: tabContainerRef,
     setItemRef: setTabItemRef,
     indicatorStyle: tabIndicatorStyle,
+    dragging: tabDragging,
     handlers: tabHandlers,
   } = useGlassDragSwitch({
     count: tabOptions.length,
@@ -327,7 +328,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     <div className='md:ml-2 px-4 py-3 h-full rounded-3xl liquid-glass flex flex-col overflow-hidden relative'>
       {/* 主要的 Tab 切换：流式透明玻璃胶囊，选集 / 换源 */}
       <div ref={tabContainerRef as any} {...tabHandlers} className='glass-tabs glass-drag liquid-glass relative flex mb-3 flex-shrink-0 self-center w-full max-w-md' role='tablist' aria-label='选集或换源'>
-        <div className='glass-indicator' style={tabIndicatorStyle} />
+        <div className={`glass-indicator ${tabDragging ? 'glass-indicator--dragging' : ''}`} style={tabIndicatorStyle} />
         {totalEpisodes > 1 && (
           <button
             type='button'

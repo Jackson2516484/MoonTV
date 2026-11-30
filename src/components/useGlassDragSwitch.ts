@@ -158,10 +158,12 @@ export function useGlassDragSwitch({
     const idx = indexAt(pos);
     const m = measure(idx);
     if (!m) return;
-    // 指示器中心跟手指走，宽度取最近那一项的宽度，夹在容器内。
+    // 拖动中胶囊拉长变大（液态玻璃被手指拉伸的感觉），松手后弹簧收回
+    // 原来大小；配合 .glass-indicator--dragging 的 scale，过渡不生硬。
+    const stretched = m.size * 1.12;
     const total = orientation === 'horizontal' ? c.width : c.height;
-    const clamped = Math.max(0, Math.min(total - m.size, rel - m.size / 2));
-    setIndicator({ pos: clamped, size: m.size });
+    const clamped = Math.max(0, Math.min(total - stretched, rel - stretched / 2));
+    setIndicator({ pos: clamped, size: stretched });
   };
 
   const endDrag = (e: ReactPointerEvent) => {

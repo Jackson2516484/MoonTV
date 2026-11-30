@@ -24,6 +24,7 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
     containerRef,
     setItemRef,
     indicatorStyle,
+    dragging,
     handlers,
   } = useGlassDragSwitch({
     count: options.length,
@@ -44,7 +45,7 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
       className={`glass-tabs glass-drag liquid-glass relative ${className || ''}`}
     >
       {/* 滑动的玻璃背景指示器 */}
-      <div className='glass-indicator' style={indicatorStyle} />
+      <div className={`glass-indicator ${dragging ? 'glass-indicator--dragging' : ''}`} style={indicatorStyle} />
 
       {options.map((opt, index) => {
         const isActive = active === opt.value;

@@ -93,6 +93,7 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
     containerRef,
     setItemRef,
     indicatorStyle,
+    dragging,
     handlers,
   } = useGlassDragSwitch({
     count: navItems.length,
@@ -119,7 +120,7 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
         className='glass-drag'
       >
         <div
-          className='nav-indicator'
+          className={`nav-indicator ${dragging ? 'nav-indicator--dragging' : ''}`}
           aria-hidden='true'
           style={indicatorStyle}
         />

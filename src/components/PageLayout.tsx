@@ -18,10 +18,10 @@ export default function PageLayout({
   className = '',
 }: PageLayoutProps) {
   return (
-    <div className='flex min-h-screen bg-gray-50 dark:bg-black relative overflow-x-clip'>
+    <div className='flex min-h-screen relative overflow-x-clip'>
       <BackButtonHandler />
 
-      <Suspense fallback={<div className="hidden lg:block w-64 bg-gray-50 dark:bg-black" />}>
+      <Suspense fallback={<div className="hidden lg:block w-64" />}>
         <Sidebar activePath={activePath} />
       </Suspense>
 
@@ -36,7 +36,7 @@ export default function PageLayout({
           {children}
         </main>
 
-        <Suspense fallback={<div className="lg:hidden h-14 bg-white dark:bg-gray-900" />}>
+        <Suspense fallback={<div className="lg:hidden h-14" />}>
           <MobileBottomNav activePath={activePath} />
         </Suspense>
       </div>

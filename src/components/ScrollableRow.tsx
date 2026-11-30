@@ -102,7 +102,7 @@ export default function ScrollableRow({
     >
       <div
         ref={containerRef}
-        className='moontv-row flex space-x-4 sm:space-x-6 overflow-x-auto scrollbar-hide py-1 sm:py-2 px-1 sm:px-2'
+        className='moontv-row flex space-x-1.5 sm:space-x-6 overflow-x-auto scrollbar-hide py-1 sm:py-2 px-1 sm:px-2'
         onScroll={checkScroll}
       >
         {children}

@@ -189,6 +189,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
     containerRef: sidebarRef,
     setItemRef: setSidebarItemRef,
     indicatorStyle: sidebarIndicatorStyle,
+    dragging: sidebarDragging,
     handlers: sidebarHandlers,
   } = useGlassDragSwitch({
     count: allNavItems.length,
@@ -216,7 +217,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
           }`}
         >
           <div
-            className='glass-indicator'
+            className={`glass-indicator ${sidebarDragging ? 'glass-indicator--dragging' : ''}`}
             aria-hidden='true'
             style={{
               ...sidebarIndicatorStyle,

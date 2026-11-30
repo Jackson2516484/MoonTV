@@ -10,8 +10,8 @@
   --glass-radius-pill: 999px;
   /* v2：透明度统一调高（玻璃更透，能透出底下的浅草绿底色），
    * 全部玻璃组件共用同一套令牌，任何地方都不得再单独写一套白色。 */
-  --glass-blur: 24px;
-  --glass-saturate: 180%;
+  --glass-blur: 16px;
+  --glass-saturate: 160%;
   --glass-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --moontv-header-h: 4rem;
   --moontv-nav-h: 3.5rem;
@@ -31,7 +31,7 @@ html:not(.dark) body {
 
 html.dark body {
   /* 深色模式同样用纯色深草绿 */
-  background: #141f15;
+  background: #1b2b1e;
 }
 
 /* ---------- Liquid Glass primitives ---------- */
@@ -39,13 +39,13 @@ html.dark body {
 .liquid-glass {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0.1) 55%,
-    rgba(255, 255, 255, 0.18) 100%
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 55%,
+    rgba(255, 255, 255, 0.1) 100%
   );
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
     inset 0 -1px 0 rgba(255, 255, 255, 0.14),
@@ -55,9 +55,9 @@ html.dark body {
 .dark .liquid-glass {
   background: linear-gradient(
     135deg,
-    rgba(40, 48, 38, 0.32) 0%,
-    rgba(24, 32, 24, 0.2) 55%,
-    rgba(44, 54, 40, 0.26) 100%
+    rgba(40, 48, 38, 0.18) 0%,
+    rgba(24, 32, 24, 0.1) 55%,
+    rgba(44, 54, 40, 0.14) 100%
   );
   border-color: rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -69,11 +69,11 @@ html.dark body {
 .liquid-glass-strong {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.42),
-    rgba(255, 255, 255, 0.22)
+    rgba(255, 255, 255, 0.3),
+    rgba(255, 255, 255, 0.14)
   );
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.65),
@@ -83,8 +83,8 @@ html.dark body {
 .dark .liquid-glass-strong {
   background: linear-gradient(
     135deg,
-    rgba(46, 56, 44, 0.42),
-    rgba(26, 34, 26, 0.28)
+    rgba(46, 56, 44, 0.3),
+    rgba(26, 34, 26, 0.16)
   );
   border-color: rgba(255, 255, 255, 0.18);
 }
@@ -98,13 +98,13 @@ html.dark body {
   border-radius: var(--glass-radius-pill);
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.45) 0%,
-    rgba(255, 255, 255, 0.26) 55%,
-    rgba(255, 255, 255, 0.36) 100%
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.16) 55%,
+    rgba(255, 255, 255, 0.22) 100%
   );
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 4px 16px rgba(46, 80, 32, 0.14);
@@ -112,9 +112,17 @@ html.dark body {
     left 0.45s var(--glass-spring),
     width 0.45s var(--glass-spring),
     top 0.45s var(--glass-spring),
-    height 0.45s var(--glass-spring);
-  will-change: left, width, top, height;
+    height 0.45s var(--glass-spring),
+    transform 0.45s var(--glass-spring);
+  will-change: left, width, top, height, transform;
   pointer-events: none;
+}
+
+/* 拖动中：胶囊变大（手指按住拉长），松手后弹簧收回原来大小，
+ * 这样滑动不生硬，有液态玻璃拉伸回弹的感觉。 */
+.glass-indicator--dragging,
+.nav-indicator--dragging {
+  transform: scale(1.08, 1.14);
 }
 
 /* 滑动切换容器：手指横向滑时不让浏览器抢走手势去横向滚动页面，
@@ -126,8 +134,8 @@ html.dark body {
 .dark .glass-indicator {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.18),
-    rgba(255, 255, 255, 0.08)
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.05)
   );
   border-color: rgba(255, 255, 255, 0.22);
 }
@@ -336,28 +344,29 @@ html.dark body {
   border-radius: var(--glass-radius-pill);
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.45) 0%,
-    rgba(255, 255, 255, 0.26) 55%,
-    rgba(255, 255, 255, 0.36) 100%
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.16) 55%,
+    rgba(255, 255, 255, 0.22) 100%
   );
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 4px 16px rgba(46, 80, 32, 0.14);
   transition:
     left 0.45s var(--glass-spring),
-    width 0.45s var(--glass-spring);
-  will-change: left, width;
+    width 0.45s var(--glass-spring),
+    transform 0.45s var(--glass-spring);
+  will-change: left, width, transform;
   pointer-events: none;
   z-index: 0;
 }
 .dark .glass-bottom-nav .nav-indicator {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.18),
-    rgba(255, 255, 255, 0.08)
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.05)
   );
   border-color: rgba(255, 255, 255, 0.22);
 }
@@ -440,8 +449,8 @@ html.dark body {
 .glass-page-chip--active {
   background: linear-gradient(
     135deg,
-    rgba(34, 197, 94, 0.45),
-    rgba(22, 163, 74, 0.3)
+    rgba(34, 197, 94, 0.32),
+    rgba(22, 163, 74, 0.2)
   );
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
@@ -452,8 +461,8 @@ html.dark body {
 .dark .glass-page-chip--active {
   background: linear-gradient(
     135deg,
-    rgba(34, 197, 94, 0.38),
-    rgba(22, 163, 74, 0.26)
+    rgba(34, 197, 94, 0.28),
+    rgba(22, 163, 74, 0.18)
   );
 }
 
@@ -461,12 +470,12 @@ html.dark body {
 .glass-tab-active {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.45),
-    rgba(255, 255, 255, 0.26)
+    rgba(255, 255, 255, 0.3),
+    rgba(255, 255, 255, 0.16)
   );
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 4px 16px rgba(46, 80, 32, 0.14);
@@ -474,8 +483,8 @@ html.dark body {
 .dark .glass-tab-active {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.18),
-    rgba(255, 255, 255, 0.08)
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.05)
   );
   border-color: rgba(255, 255, 255, 0.22);
 }
@@ -509,7 +518,7 @@ html.dark body {
 .video-card-badge {
   -webkit-backdrop-filter: blur(12px) saturate(160%);
   backdrop-filter: blur(12px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 /* ---------- Landscape phones / short viewports ---------- */
@@ -544,6 +553,15 @@ html.dark body {
 /* ---------- 播放页：播放器框、选集面板、详情卡片同款玻璃 ---------- */
 
 /* 播放器外框：玻璃边 + 圆角，视频本身仍是黑色画面，不受影响。 */
+/* 手机竖屏：播放器通栏顶满，不再左右留白，画面更大；桌面端保持圆角框。 */
+@media (max-width: 1023px) {
+  .play-player-frame {
+    margin-left: -1.25rem;
+    margin-right: -1.25rem;
+    border-radius: 0;
+  }
+}
+
 .play-player-frame {
   border-radius: 16px;
   padding: 4px;

@@ -26,7 +26,7 @@ const CapsuleRow: React.FC<{
   onChange: (value: string) => void;
 }> = ({ options, activeValue, onChange }) => {
   const activeIndex = options.findIndex((opt) => opt.value === activeValue);
-  const { containerRef, setItemRef, indicatorStyle, handlers } =
+  const { containerRef, setItemRef, indicatorStyle, dragging, handlers } =
     useGlassDragSwitch({
       count: options.length,
       activeIndex,
@@ -44,7 +44,7 @@ const CapsuleRow: React.FC<{
       className='glass-tabs glass-drag liquid-glass relative inline-flex rounded-full p-0.5 sm:p-1'
     >
       {/* 滑动的玻璃背景指示器 */}
-      <div className='glass-indicator' style={indicatorStyle} />
+      <div className={`glass-indicator ${dragging ? 'glass-indicator--dragging' : ''}`} style={indicatorStyle} />
 
       {options.map((option, index) => {
         const isActive = activeValue === option.value;

@@ -1904,7 +1904,7 @@ function PlayPageClient() {
           </div>
 
           <div
-            className={`play-grid grid gap-4 lg:h-[500px] xl:h-[650px] 2xl:h-[750px] transition-all duration-300 ease-in-out ${ 
+            className={`play-grid grid gap-4 lg:h-[560px] xl:h-[720px] 2xl:h-[820px] transition-all duration-300 ease-in-out ${ 
               isEpisodeSelectorCollapsed
                 ? 'grid-cols-1'
                 : 'grid-cols-1 md:grid-cols-4'
