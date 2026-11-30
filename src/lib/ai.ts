@@ -3,9 +3,23 @@
 import { AIConfig } from '@/lib/admin.types';
 import { getConfig } from '@/lib/config';
 
+/** 多模态消息内容：纯文本，或文本 + 图片（OpenAI vision / Gemini inlineData） */
+export type ChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  content: string | ChatContentPart[];
+}
+
+/** 取出一条消息里的纯文本（图片部分不计入，历史记录也只发文本） */
+export function getMessageText(content: string | ChatContentPart[]): string {
+  if (typeof content === 'string') return content;
+  return content
+    .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
+    .map((p) => p.text)
+    .join('');
 }
 
 export interface AIComment {
@@ -47,10 +61,30 @@ export async function getEffectiveAIConfig(): Promise<AIConfig | null> {
 function toGeminiContents(messages: ChatMessage[]) {
   return messages
     .filter((m) => m.role !== 'system')
-    .map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
+    .map((m) => {
+      const parts: any[] = [];
+      const text = getMessageText(m.content);
+      if (text) parts.push({ text });
+      // 图片走 Gemini 原生 inlineData（data:image/jpeg;base64,... 拆出 mime 和数据）
+      if (Array.isArray(m.content)) {
+        for (const p of m.content) {
+          if (p.type === 'image_url') {
+            const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(
+              p.image_url.url,
+            );
+            if (match) {
+              parts.push({
+                inlineData: { mimeType: match[1], data: match[2] },
+              });
+            }
+          }
+        }
+      }
+      return {
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: parts.length > 0 ? parts : [{ text: '' }],
+      };
+    });
 }
 
 // Gemini 接口请求：自动尝试多个候选地址（带/不带 /v1beta、流式/非流式），
@@ -117,7 +151,7 @@ async function requestGeminiChat(
 
   const systemText = messages
     .filter((m) => m.role === 'system')
-    .map((m) => m.content)
+    .map((m) => getMessageText(m.content))
     .join('\n');
   const body: any = {
     contents: toGeminiContents(messages),

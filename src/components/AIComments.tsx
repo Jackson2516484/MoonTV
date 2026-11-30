@@ -2,11 +2,12 @@
 
 'use client';
 
-import { Bot, RefreshCw, Sparkles } from 'lucide-react';
+import { Bot, RefreshCw, Sparkles, ThumbsUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { getLocalAISettings } from '@/lib/ai.settings';
 import { useLanguage } from '@/contexts/LanguageContext';
+import MarkdownText from '@/components/MarkdownText';
 
 interface AIComment {
   id: string;
@@ -30,6 +31,17 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasStartedLoading, setHasStartedLoading] = useState(false);
+  // 本地点赞（只存在当前页面，不上传）
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+
+  const toggleLike = (id: string) => {
+    setLikedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const fetchComments = useCallback(async () => {
     try {
@@ -73,6 +85,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
     setComments([]);
     setLoading(false);
     setError(null);
+    setLikedIds(new Set());
   }, [movieName]);
 
   const startLoading = () => {
@@ -88,7 +101,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
           <svg
             key={star}
             className='w-4 h-4'
-            fill={star <= rating ? '#3b82f6' : '#e0e0e0'}
+            fill={star <= rating ? '#f59e0b' : '#d1d5db'}
             viewBox='0 0 24 24'
           >
             <path d='M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' />
@@ -100,19 +113,21 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
 
   if (!hasStartedLoading) {
     return (
-      <div className='flex flex-col items-center justify-center py-10'>
-        <Sparkles className='w-12 h-12 mx-auto mb-3 text-blue-400 opacity-70' />
-        <p className='text-center text-gray-600 dark:text-gray-400'>
+      <div className='liquid-glass liquid-glass-card flex flex-col items-center justify-center px-6 py-10'>
+        <span className='mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-purple-500/15 text-purple-500'>
+          <Sparkles className='h-6 w-6' />
+        </span>
+        <p className='text-center font-medium text-gray-700 dark:text-gray-200'>
           {t('generateComments')}
         </p>
-        <p className='text-xs text-center mt-1.5 text-gray-400 dark:text-gray-500'>
+        <p className='mt-1.5 text-center text-xs text-gray-400 dark:text-gray-500'>
           基于影片信息和网络资料生成
         </p>
         <button
           onClick={startLoading}
-          className='mt-4 px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2'
+          className='mt-5 flex items-center gap-2 rounded-full bg-purple-500 px-6 py-2.5 text-sm font-medium text-white shadow-md transition-all hover:bg-purple-600 active:scale-95'
         >
-          <Bot className='w-4 h-4' />
+          <Bot className='h-4 w-4' />
           {t('generateComments')}
         </button>
       </div>
@@ -121,24 +136,24 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
 
   if (loading && comments.length === 0) {
     return (
-      <div className='flex flex-col items-center justify-center py-10'>
-        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mb-3'></div>
+      <div className='liquid-glass liquid-glass-card flex flex-col items-center justify-center px-6 py-10'>
+        <div className='mb-3 h-8 w-8 animate-spin rounded-full border-b-2 border-purple-500'></div>
         <span className='text-gray-600 dark:text-gray-400'>
           AI 正在生成评论...
         </span>
-        <span className='text-xs text-gray-500 mt-1.5'>这可能需要几秒钟</span>
+        <span className='mt-1.5 text-xs text-gray-500'>这可能需要几秒钟</span>
       </div>
     );
   }
 
   if (error && comments.length === 0) {
     return (
-      <div className='flex flex-col items-center justify-center py-10'>
-        <div className='text-3xl mb-2'>😕</div>
-        <p className='text-gray-600 dark:text-gray-400 mb-1'>{error}</p>
+      <div className='liquid-glass liquid-glass-card flex flex-col items-center justify-center px-6 py-10'>
+        <div className='mb-2 text-3xl'>😕</div>
+        <p className='mb-1 text-gray-600 dark:text-gray-400'>{error}</p>
         <button
           onClick={startLoading}
-          className='mt-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors'
+          className='mt-2 rounded-full bg-purple-500 px-5 py-2 text-sm text-white shadow-md transition-all hover:bg-purple-600 active:scale-95'
         >
           {t('cancel')} / 重试
         </button>
@@ -155,70 +170,70 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         <button
           onClick={fetchComments}
           disabled={loading}
-          className='text-sm px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1'
+          className='glass-page-chip liquid-glass flex items-center gap-1.5 !min-h-[36px] text-purple-600 dark:text-purple-300 disabled:opacity-50'
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           {loading ? '生成中...' : '重新生成'}
         </button>
       </div>
 
-      <div className='space-y-4'>
-        {comments.map((comment) => (
-          <div
-            key={comment.id}
-            className='bg-blue-50/50 dark:bg-blue-900/10 rounded-lg p-4 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors border border-blue-100 dark:border-blue-900/30'
-          >
-            <div className='flex items-start gap-3 mb-3'>
-              <div className='flex-shrink-0'>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={comment.userAvatar}
-                  alt={comment.userName}
-                  className='w-10 h-10 rounded-full'
-                />
+      <div className='space-y-3'>
+        {comments.map((comment) => {
+          const liked = likedIds.has(comment.id);
+          return (
+            <div
+              key={comment.id}
+              className='liquid-glass liquid-glass-card p-4'
+            >
+              <div className='mb-3 flex items-start gap-3'>
+                <div className='flex-shrink-0'>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={comment.userAvatar}
+                    alt={comment.userName}
+                    className='h-10 w-10 rounded-full border border-black/5 dark:border-white/10'
+                  />
+                </div>
+                <div className='min-w-0 flex-1'>
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <span className='font-medium text-gray-900 dark:text-white'>
+                      {comment.userName}
+                    </span>
+                    {renderStars(comment.rating)}
+                    <span className='inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2 py-0.5 text-xs text-purple-700 dark:text-purple-300'>
+                      <Bot className='h-3 w-3' />
+                      AI生成
+                    </span>
+                  </div>
+                  <div className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+                    {comment.time}
+                  </div>
+                </div>
+                <button
+                  onClick={() => toggleLike(comment.id)}
+                  aria-label={liked ? '取消点赞' : '点赞'}
+                  className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs transition-colors ${
+                    liked
+                      ? 'bg-green-500/15 text-green-700 dark:text-green-300'
+                      : 'bg-black/[0.04] text-gray-500 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-gray-400 dark:hover:bg-white/10'
+                  }`}
+                >
+                  <ThumbsUp
+                    className='h-3.5 w-3.5'
+                    fill={liked ? 'currentColor' : 'none'}
+                  />
+                  <span>{comment.votes + (liked ? 1 : 0)}</span>
+                </button>
               </div>
-              <div className='flex-1 min-w-0'>
-                <div className='flex items-center gap-2 flex-wrap'>
-                  <span className='font-medium text-gray-900 dark:text-white'>
-                    {comment.userName}
-                  </span>
-                  {renderStars(comment.rating)}
-                  <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs rounded-full'>
-                    <Bot className='w-3 h-3' />
-                    AI生成
-                  </span>
-                </div>
-                <div className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                  {comment.time}
-                </div>
+              <div className='leading-relaxed text-gray-700 dark:text-gray-300'>
+                <MarkdownText text={comment.content} />
               </div>
-              {comment.votes > 0 && (
-                <div className='flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400'>
-                  <svg
-                    className='w-4 h-4'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth='2'
-                      d='M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5'
-                    />
-                  </svg>
-                  <span>{comment.votes}</span>
-                </div>
-              )}
             </div>
-            <div className='text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap'>
-              {comment.content}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div className='text-center text-xs text-gray-500 dark:text-gray-400 py-2 border-t border-gray-200 dark:border-gray-700'>
+      <div className='py-2 text-center text-xs text-gray-500 dark:text-gray-400'>
         以上评论由AI基于影片信息和网络资料生成，仅供参考
       </div>
     </div>

@@ -16,6 +16,8 @@ export const runtime = 'edge';
 
 interface ChatRequest {
   message: string;
+  /** 用户附带的图片（data URL，jpeg/png），用于识图找片 */
+  image?: string;
   context?: {
     title?: string;
     year?: string;
@@ -57,7 +59,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!message || typeof message !== 'string') {
+    // 纯图片也可以发（客户端会补默认文案，这里再兜底一次）
+    if (
+      (!message || typeof message !== 'string') &&
+      typeof body.image !== 'string'
+    ) {
       return NextResponse.json({ error: '消息内容不能为空' }, { status: 400 });
     }
 
@@ -71,16 +77,38 @@ export async function POST(request: NextRequest) {
       }\n请结合该影视作品回答用户的问题，例如剧情解析、演员信息、推荐类似影片等。`;
     }
     systemPrompt +=
-      '\n你是一个专业的影视推荐与问答助手。回答要简洁、准确、有帮助。推荐影片时给出片名和简短理由。';
+      '\n你是一个专业的影视推荐与问答助手。回答要简洁、准确、有帮助。推荐影片时给出片名和简短理由。输出一律用 Markdown 格式：片名用粗体，多个结果用无序列表，重要信息分段呈现，不要输出 HTML。';
+
+    // 4. 用户消息：带图片时走多模态（文本 + 图片），让模型识图找片；
+    // 图片为空时只发文本；历史记录只保留文本，不带图片，省流量。
+    const image = typeof body.image === 'string' ? body.image : '';
+    const userText =
+      message ||
+      (image ? '请识别这张图片里的影片，并介绍它。' : '');
+    if (!userText && !image) {
+      return NextResponse.json({ error: '消息内容不能为空' }, { status: 400 });
+    }
+    if (image) {
+      systemPrompt +=
+        '\n用户附带了一张图片（可能是电影海报、剧照或截图），请结合图片内容回答：识别片名、介绍剧情，或推荐类似影片。';
+    }
 
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
       { role: 'assistant', content: '明白了，我会按照要求回答用户的问题。' },
       ...history,
-      { role: 'user', content: message },
+      image
+        ? {
+            role: 'user',
+            content: [
+              { type: 'text', text: userText },
+              { type: 'image_url', image_url: { url: image } },
+            ],
+          }
+        : { role: 'user', content: userText },
     ];
 
-    // 4. 调用 AI API
+    // 5. 调用 AI API
     const aiFormat = detectAIFormat(aiConfig.CustomBaseURL);
     const enableStreaming = aiConfig.EnableStreaming !== false;
 

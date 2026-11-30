@@ -16,8 +16,9 @@ import GlassPagination from '@/components/GlassPagination';
 import PageLayout from '@/components/PageLayout';
 import VideoCard from '@/components/VideoCard';
 
-/** 按需加载上限：默认只加载第 1 页，下滑 / 点下一页时再一页一页加载，
- * 最多加载 20 页（每页 25 条，共 500 条），到顶就停，不再请求。 */
+/** 按需加载：默认只加载第 1 页，不下滑自动加载；后面的页全部由用户
+ * 点“下一页 / 加载更多”才加载，最多加载 20 页（每页 25 条，共 500 条），
+ * 到顶就停，不再请求，省时间也省流量。 */
 const MAX_PAGES = 20;
 
 function DoubanPageClient() {
@@ -33,8 +34,6 @@ function DoubanPageClient() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectorsReady, setSelectorsReady] = useState(false);
-  const observerRef = useRef<IntersectionObserver | null>(null);
-  const loadingRef = useRef<HTMLDivElement>(null);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const type = searchParams.get('type') || 'movie';
@@ -299,37 +298,9 @@ function DoubanPageClient() {
     customCategories,
   ]);
 
-  // 设置滚动监听：下滑到哨兵处才加载下一页；到 20 页上限就断开监听。
-  useEffect(() => {
-    // 如果没有更多数据、已到上限或正在加载，则不设置监听
-    if (!effectiveHasMore || isLoadingMore || loading) {
-      return;
-    }
-
-    // 确保 loadingRef 存在
-    if (!loadingRef.current) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && effectiveHasMore && !isLoadingMore) {
-          setCurrentPage((prev) => Math.min(prev + 1, MAX_PAGES - 1));
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    observer.observe(loadingRef.current);
-    observerRef.current = observer;
-
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, [effectiveHasMore, isLoadingMore, loading]);
-
+  // 不再下滑自动加载：自动加载会在用户无意间一页接一页拉取海报，
+  // 又费时间又费流量。只默认加载第 1 页，后面的页全部由用户点
+  // “下一页 / 加载更多”才加载，最多 20 页。
   // 处理选择器变化
   const handlePrimaryChange = useCallback(
     (value: string) => {
@@ -466,27 +437,7 @@ function DoubanPageClient() {
                 ))}
           </div>
 
-          {/* 加载更多：哨兵仍保留做自动加载，下方再加玻璃分页条做手动兜底；
-            到 20 页上限后哨兵消失，不再自动加载 */}
-          {effectiveHasMore && !loading && (
-            <div
-              ref={(el) => {
-                (
-                  loadingRef as React.MutableRefObject<HTMLDivElement | null>
-                ).current = el;
-              }}
-              className='flex justify-center py-4'
-              aria-hidden='true'
-            >
-              {isLoadingMore && (
-                <div className='flex items-center gap-2'>
-                  <div className='animate-spin rounded-full h-6 w-6 border-b-2 border-green-500'></div>
-                  <span className='text-gray-600'>加载中...</span>
-                </div>
-              )}
-            </div>
-          )}
-
+          {/* 分页条是唯一的加载入口：点“下一页”才加载下一页 */}
           {!loading && doubanData.length > 0 && (
             <GlassPagination
               currentPage={currentPage}
