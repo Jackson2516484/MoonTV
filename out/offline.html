@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>MoonTV</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: #e3f1d2;
+        color: #1a2e1a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100%;
+        padding: 24px;
+      }
+      .card {
+        text-align: center;
+        max-width: 320px;
+        width: 100%;
+      }
+      .logo {
+        width: 76px;
+        height: 76px;
+        margin: 0 auto 20px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        box-shadow: 0 8px 24px rgba(26, 46, 26, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        font-weight: 700;
+        color: #16a34a;
+      }
+      h1 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+      p { font-size: 14px; line-height: 1.7; color: #4b5d4b; margin-bottom: 6px; }
+      button {
+        margin-top: 22px;
+        width: 100%;
+        padding: 13px 0;
+        border: none;
+        border-radius: 999px;
+        background: #16a34a;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 600;
+        box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+      }
+      button:active { transform: scale(0.97); }
+      .tip { margin-top: 16px; font-size: 12px; color: #7a8a7a; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="logo">M</div>
+      <h1>没有网络连接</h1>
+      <p>MoonTV 需要联网才能播放和加载片单</p>
+      <p>请检查网络后重试</p>
+      <button type="button" onclick="retry()">重新加载</button>
+      <div class="tip">网络恢复后会自动重新加载</div>
+    </div>
+    <script>
+      var APP_URL = 'https://moontv-evz.pages.dev/';
+      function retry() {
+        window.location.href = APP_URL;
+      }
+      window.addEventListener('online', function () {
+        window.location.href = APP_URL;
+      });
+    </script>
+  </body>
+</html>

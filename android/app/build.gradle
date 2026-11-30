@@ -7,8 +7,8 @@ android {
         applicationId "com.wangzhiwei05.moontv"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +16,26 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release 签名：密钥信息不进仓库，放在 ~/.gradle/gradle.properties 里
+    // （MOONTV_STORE_FILE / MOONTV_STORE_PASSWORD / MOONTV_KEY_ALIAS /
+    // MOONTV_KEY_PASSWORD）。没配就不签名，走默认 debug 签名也能装。
+    signingConfigs {
+        release {
+            if (project.hasProperty('MOONTV_STORE_FILE')) {
+                storeFile file(project.property('MOONTV_STORE_FILE').toString())
+                storePassword project.property('MOONTV_STORE_PASSWORD').toString()
+                keyAlias project.property('MOONTV_KEY_ALIAS').toString()
+                keyPassword project.property('MOONTV_KEY_PASSWORD').toString()
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (project.hasProperty('MOONTV_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

@@ -10,7 +10,9 @@
 
 # next.js
 /.next/
-/out/
+/out/*
+# 离线页是 APK 的原生资源（手写，不是构建产物），要进仓库
+!/out/offline.html
 
 # production
 /build
