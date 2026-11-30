@@ -10,7 +10,7 @@
   --glass-radius-pill: 999px;
   /* v2：透明度统一调高（玻璃更透，能透出底下的浅草绿底色），
    * 全部玻璃组件共用同一套令牌，任何地方都不得再单独写一套白色。 */
-  --glass-blur: 16px;
+  --glass-blur: 9px;
   --glass-saturate: 160%;
   --glass-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --moontv-header-h: 4rem;
@@ -26,12 +26,12 @@
 
 html:not(.dark) body {
   /* v3：底色不用渐变，改成纯色浅草绿，比之前再深一点 */
-  background: #d5e8bc;
+  background: #e3f1d2;
 }
 
 html.dark body {
   /* 深色模式同样用纯色深草绿 */
-  background: #1b2b1e;
+  background: #223522;
 }
 
 /* ---------- Liquid Glass primitives ---------- */
@@ -72,8 +72,8 @@ html.dark body {
     rgba(255, 255, 255, 0.3),
     rgba(255, 255, 255, 0.14)
   );
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(9px) saturate(160%);
+  backdrop-filter: blur(9px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.65),
@@ -102,8 +102,8 @@ html.dark body {
     rgba(255, 255, 255, 0.16) 55%,
     rgba(255, 255, 255, 0.22) 100%
   );
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(9px) saturate(180%);
+  backdrop-filter: blur(9px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
@@ -348,8 +348,8 @@ html.dark body {
     rgba(255, 255, 255, 0.16) 55%,
     rgba(255, 255, 255, 0.22) 100%
   );
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(9px) saturate(180%);
+  backdrop-filter: blur(9px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
@@ -452,8 +452,8 @@ html.dark body {
     rgba(34, 197, 94, 0.32),
     rgba(22, 163, 74, 0.2)
   );
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(9px) saturate(180%);
+  backdrop-filter: blur(9px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.6);
   color: #fff;
   box-shadow: 0 4px 16px rgba(22, 163, 74, 0.3);
@@ -473,8 +473,8 @@ html.dark body {
     rgba(255, 255, 255, 0.3),
     rgba(255, 255, 255, 0.16)
   );
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(9px) saturate(180%);
+  backdrop-filter: blur(9px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
@@ -516,8 +516,8 @@ html.dark body {
 
 /* 评分 / 集数徽章也做成玻璃：半透底 + 模糊，文字仍用原来的粉 / 绿。 */
 .video-card-badge {
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(9px) saturate(160%);
+  backdrop-filter: blur(9px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.35);
 }
 

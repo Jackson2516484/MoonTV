@@ -26,15 +26,24 @@ const TOP_THRESHOLD_PX = 8;
 const DIRECTION_THRESHOLD_PX = 2;
 
 export function useScrollNavVisibility(): ScrollNavVisibility {
-  const [state, setState] = useState<ScrollNavVisibility>({
-    atTop: true,
+  // 初始状态必须按真实滚动位置算：从详情页返回时浏览器会恢复滚动位置，
+  // 页面一打开就已经划下去了，这时顶栏不能先显示出来等一次滚动事件才藏。
+  const [state, setState] = useState<ScrollNavVisibility>(() => ({
+    atTop:
+      typeof window === 'undefined' ? true : window.scrollY < TOP_THRESHOLD_PX,
     scrollingDown: false,
     idle: true,
-  });
+  }));
 
   useEffect(() => {
     let lastY = window.scrollY;
     let idleTimer: number | undefined;
+    // 挂载时按当前滚动位置同步一次（恢复滚动位置、刷新后停在半页的情况）。
+    setState((prev) => {
+      const atTop = window.scrollY < TOP_THRESHOLD_PX;
+      if (prev.atTop === atTop) return prev;
+      return { ...prev, atTop };
+    });
 
     const markIdle = () => {
       setState((prev) =>
