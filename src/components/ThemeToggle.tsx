@@ -49,7 +49,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className='w-10 h-10 p-2 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 transition-colors'
+      className='glass-icon-btn liquid-glass text-gray-600 dark:text-gray-300'
       aria-label='Toggle theme'
     >
       {resolvedTheme === 'dark' ? (

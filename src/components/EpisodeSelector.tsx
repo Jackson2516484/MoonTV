@@ -314,7 +314,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
               ${
                 activeTab === 'episodes'
-                  ? 'bg-white/80 dark:bg-white/20 text-green-600 dark:text-green-400 shadow-sm'
+                  ? 'glass-tab-active text-green-600 dark:text-green-400'
                   : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
               }
             `.trim()}
@@ -330,7 +330,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
             ${
               activeTab === 'sources'
-                ? 'bg-white/80 dark:bg-white/20 text-green-600 dark:text-green-400 shadow-sm'
+                ? 'glass-tab-active text-green-600 dark:text-green-400'
                 : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
             }
           `.trim()}

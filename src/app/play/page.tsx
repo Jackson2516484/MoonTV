@@ -1912,7 +1912,7 @@ function PlayPageClient() {
           >
             {/* 播放器 */}
             <div
-              className={`h-full transition-all duration-300 ease-in-out rounded-xl border border-white/0 dark:border-white/30 ${ 
+              className={`play-player-frame liquid-glass h-full transition-all duration-300 ease-in-out rounded-xl ${ 
                 isEpisodeSelectorCollapsed ? 'col-span-1' : 'md:col-span-3'
               }`}
             >
@@ -1991,7 +1991,7 @@ function PlayPageClient() {
         <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
           {/* 文字区 */}
           <div className='md:col-span-3'>
-            <div className='p-6 flex flex-col min-h-0'>
+            <div className='liquid-glass liquid-glass-card p-6 flex flex-col min-h-0'>
               {/* 标题 */}
               <h1 className='text-xl sm:text-2xl lg:text-3xl font-bold mb-2 tracking-wide flex items-center flex-shrink-0 text-left w-full min-w-0'>
                 {videoTitle || '影片标题'}
@@ -2062,7 +2062,7 @@ function PlayPageClient() {
           {/* 封面展示 */}
           <div className='hidden lg:block lg:col-span-1 lg:order-first'>
             <div className='pl-0 py-4 pr-6'>
-              <div className='bg-gray-300 dark:bg-gray-700 aspect-[2/3] flex items-center justify-center rounded-xl overflow-hidden'>
+              <div className='video-card-poster bg-gray-300 dark:bg-gray-700 aspect-[2/3] flex items-center justify-center rounded-xl overflow-hidden'>
                 {videoCover ? (
                   <img
                     src={processImageUrl(videoCover)}

@@ -8,8 +8,11 @@
 :root {
   --glass-radius: 22px;
   --glass-radius-pill: 999px;
-  --glass-blur: 22px;
-  --glass-saturate: 180%;
+  /* v2：透明度统一调高（玻璃更透，能透出底下的浅草绿底色），
+   * 全部玻璃组件共用同一套令牌，任何地方都不得再单独写一套白色。 */
+  --glass-blur: 28px;
+  --glass-saturate: 200%;
+  --glass-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --moontv-header-h: 4rem;
   --moontv-nav-h: 3.5rem;
   --moontv-content-max: 1440px;
@@ -19,60 +22,134 @@
   --moontv-safe-right: env(safe-area-inset-right, 0px);
 }
 
+/* ---------- 全站底色：浅草绿（柔和不刺眼），深色模式用深草绿 ---------- */
+
+html:not(.dark) body {
+  background: linear-gradient(
+    180deg,
+    #eef7e4 0%,
+    #e7f2db 28%,
+    #eaf5e2 55%,
+    #e2f0d3 80%,
+    #dceccb 100%
+  );
+  background-attachment: fixed;
+}
+
+html.dark body {
+  background: linear-gradient(
+    180deg,
+    #101a12 0%,
+    #0e1710 45%,
+    #0c130e 100%
+  );
+  background-attachment: fixed;
+}
+
 /* ---------- Liquid Glass primitives ---------- */
 
 .liquid-glass {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.28) 55%,
-    rgba(255, 255, 255, 0.42) 100%
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.16) 55%,
+    rgba(255, 255, 255, 0.26) 100%
   );
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
-    0 8px 32px rgba(15, 23, 42, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 32px rgba(46, 80, 32, 0.1);
 }
 
 .dark .liquid-glass {
   background: linear-gradient(
     135deg,
-    rgba(38, 38, 42, 0.62) 0%,
-    rgba(28, 28, 30, 0.42) 55%,
-    rgba(48, 48, 54, 0.5) 100%
+    rgba(40, 48, 38, 0.42) 0%,
+    rgba(24, 32, 24, 0.28) 55%,
+    rgba(44, 54, 40, 0.34) 100%
   );
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
     0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
 .liquid-glass-strong {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.78),
-    rgba(255, 255, 255, 0.48)
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0.3)
   );
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  backdrop-filter: blur(32px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 12px 40px rgba(15, 23, 42, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 12px 40px rgba(46, 80, 32, 0.14);
 }
 
 .dark .liquid-glass-strong {
   background: linear-gradient(
     135deg,
-    rgba(44, 44, 48, 0.78),
-    rgba(28, 28, 30, 0.58)
+    rgba(46, 56, 44, 0.55),
+    rgba(26, 34, 26, 0.38)
   );
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.18);
 }
+
+/* 流式滑动的玻璃指示器（iOS 26/27 分段控件那种会“流”过去的药丸）：
+ * 所有切换组件共用这一个类，透明度和弹簧曲线全站一致。 */
+.glass-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: var(--glass-radius-pill);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.38) 55%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 16px rgba(46, 80, 32, 0.14);
+  transition:
+    left 0.45s var(--glass-spring),
+    width 0.45s var(--glass-spring);
+  will-change: left, width;
+  pointer-events: none;
+}
+
+.dark .glass-indicator {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.24),
+    rgba(255, 255, 255, 0.12)
+  );
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* 顶栏圆形玻璃按钮：返回 / 主题 / 用户，共用同一个透明度。 */
+.glass-icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s var(--glass-spring), box-shadow 0.2s ease;
+}
+.glass-icon-btn:active { transform: scale(0.92); }
 
 .liquid-glass-pill { border-radius: var(--glass-radius-pill); }
 .liquid-glass-card { border-radius: var(--glass-radius); }
@@ -158,13 +235,14 @@
 }
 
 /* One grid for every poster wall (home favourites, search, douban).
- * Mobile: 3 columns so posters stay tappable. From 640px up, auto-fill by
- * a 160px minimum so iPad / desktop fill the row instead of stretching. */
+ * v2：海报之间收紧（列距 6px、行距 32px），标题字放大一档，
+ * 手机仍是 3 列——海报靠收紧的间距和更小的左右留白自然变大，
+ * 不会显得挤，也不会乱。 */
 .moontv-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 0.5rem;
-  row-gap: 2.75rem;
+  column-gap: 0.375rem;
+  row-gap: 2rem;
   align-items: start;
 }
 @media (min-width: 480px) {
@@ -173,12 +251,18 @@
 @media (min-width: 640px) {
   .moontv-grid {
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    column-gap: 1.25rem;
-    row-gap: 3.5rem;
+    column-gap: 0.875rem;
+    row-gap: 2.5rem;
   }
 }
 @media (min-width: 1280px) {
   .moontv-grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+}
+
+/* 海报卡片标题：手机上从 14px 放到 15px，加粗不变。 */
+.video-card-glass .video-card-title {
+  font-size: 0.9375rem;
+  line-height: 1.35;
 }
 
 /* Horizontal poster rows: keep the card + title inside the row, never
@@ -217,14 +301,17 @@
   display: flex;
   align-items: stretch;
   width: 100%;
+  position: relative;
 }
 .glass-bottom-nav li {
   flex: 1 1 0;
   min-width: 0;
 }
 .glass-bottom-nav a {
-  min-height: 48px;
-  padding: 6px 2px;
+  min-height: 52px;
+  padding: 7px 2px;
+  position: relative;
+  z-index: 1;
 }
 .glass-bottom-nav .nav-label {
   display: block;
@@ -232,16 +319,45 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
-  line-height: 1.2;
+  font-size: 12px;
+  line-height: 1.25;
+}
+/* 底部导航的流式玻璃滑块：JS 量出当前项的位置，滑块用弹簧曲线“流”过去，
+ * 和分类切换的 glass-indicator 是同一套玻璃、同一条曲线。 */
+.glass-bottom-nav .nav-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: var(--glass-radius-pill);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.38) 55%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 16px rgba(46, 80, 32, 0.14);
+  transition:
+    left 0.45s var(--glass-spring),
+    width 0.45s var(--glass-spring);
+  will-change: left, width;
+  pointer-events: none;
+  z-index: 0;
+}
+.dark .glass-bottom-nav .nav-indicator {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.24),
+    rgba(255, 255, 255, 0.12)
+  );
+  border-color: rgba(255, 255, 255, 0.22);
 }
 .glass-bottom-nav .nav-item--active {
-  background: rgba(22, 163, 74, 0.16);
   border-radius: var(--glass-radius-pill);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-.dark .glass-bottom-nav .nav-item--active {
-  background: rgba(74, 222, 128, 0.18);
 }
 
 /* Header: grid instead of absolute-centred logo, so back / logo / actions
@@ -288,6 +404,11 @@
 .glass-tabs button {
   flex-shrink: 0;
   min-height: 40px;
+  /* v2：手机上分类字从 12px 放到 13.5px，点起来不费劲。 */
+  font-size: 0.84375rem;
+}
+@media (min-width: 640px) {
+  .glass-tabs button { font-size: 0.875rem; }
 }
 
 .glass-page-chip {
@@ -303,22 +424,78 @@
 }
 .glass-page-chip:active { transform: scale(0.96); }
 .glass-page-chip--active {
-  background: rgba(22, 163, 74, 0.9);
+  background: linear-gradient(
+    135deg,
+    rgba(34, 197, 94, 0.62),
+    rgba(22, 163, 74, 0.42)
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   color: #fff;
-  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.35);
+  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.3);
 }
-.dark .glass-page-chip--active { background: rgba(22, 163, 74, 0.85); }
+.dark .glass-page-chip--active {
+  background: linear-gradient(
+    135deg,
+    rgba(34, 197, 94, 0.5),
+    rgba(22, 163, 74, 0.34)
+  );
+}
+
+/* 选集 / 换源双切换的激活态：半透玻璃 + 绿字，和滑动指示器同款。 */
+.glass-tab-active {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62),
+    rgba(255, 255, 255, 0.38)
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 16px rgba(46, 80, 32, 0.14);
+}
+.dark .glass-tab-active {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.24),
+    rgba(255, 255, 255, 0.12)
+  );
+  border-color: rgba(255, 255, 255, 0.22);
+}
 
 /* ---------- Cards: lift, don't scale into neighbours ---------- */
 
 .video-card-glass {
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
+/* 海报本身套一层玻璃框：圆角 14px + 半透白边 + 柔和投影，
+ * 和顶栏、底栏、分类切换是同一套玻璃。 */
+.video-card-glass .video-card-poster {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 6px 20px rgba(46, 80, 32, 0.14);
+}
+.dark .video-card-glass .video-card-poster {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 6px 20px rgba(0, 0, 0, 0.4);
+}
 @media (hover: hover) {
   .video-card-glass:hover {
     transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+    box-shadow: 0 12px 28px rgba(46, 80, 32, 0.18);
   }
+}
+
+/* 评分 / 集数徽章也做成玻璃：半透底 + 模糊，文字仍用原来的粉 / 绿。 */
+.video-card-badge {
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
 /* ---------- Landscape phones / short viewports ---------- */
@@ -348,6 +525,22 @@
   .play-grid { grid-template-columns: 1fr !important; }
   .play-player-wrap { height: min(56.25vw, 460px) !important; }
   .play-episodes-wrap { height: 420px !important; }
+}
+
+/* ---------- 播放页：播放器框、选集面板、详情卡片同款玻璃 ---------- */
+
+/* 播放器外框：玻璃边 + 圆角，视频本身仍是黑色画面，不受影响。 */
+.play-player-frame {
+  border-radius: 16px;
+  padding: 4px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 10px 32px rgba(46, 80, 32, 0.16);
+}
+.dark .play-player-frame {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 10px 32px rgba(0, 0, 0, 0.45);
 }
 
 /* ---------- Floating buttons: stay above the floating nav ---------- */
