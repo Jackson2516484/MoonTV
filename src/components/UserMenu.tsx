@@ -34,7 +34,7 @@ export default function UserMenu() {
           leaveFrom='transform opacity-100 scale-100'
           leaveTo='transform opacity-0 scale-95'
         >
-          <Menu.Items className='liquid-glass absolute right-0 mt-2 w-52 origin-top-right divide-y divide-gray-100 dark:divide-gray-700 rounded-2xl shadow-xl focus:outline-none z-[5002]'>
+          <Menu.Items className='glass-menu absolute right-0 mt-2 w-52 origin-top-right divide-y divide-gray-100 dark:divide-gray-700 rounded-2xl shadow-xl focus:outline-none z-[5002]'>
             {/* 设置 -> 语言 / AI 设置 */}
             <div className='p-1'>
               <Menu.Item>
@@ -55,7 +55,7 @@ export default function UserMenu() {
             </div>
 
             {/* 版本号 -> 捐赠二维码 */}
-            <div className='p-2 bg-gray-50/50 dark:bg-gray-800/50 rounded-b-xl'>
+            <div className='p-2 bg-black/[0.03] dark:bg-white/[0.06] rounded-b-2xl'>
                <VersionDisplay className="w-full flex items-center justify-center gap-2 py-1 text-[10px] font-mono text-gray-400 dark:text-gray-500 hover:text-green-500 transition-colors cursor-pointer" />
             </div>
           </Menu.Items>

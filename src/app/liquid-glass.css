@@ -102,6 +102,54 @@ html.dark body {
   border-color: rgba(255, 255, 255, 0.22);
 }
 
+/* 下拉菜单玻璃：必须够实，底下的海报和文字透进来会和菜单自己的
+ * 文字叠在一起看不清。纯色高不透明度 + 9px 模糊，只留一点玻璃感。 */
+.glass-menu {
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 12px 40px rgba(46, 80, 32, 0.18);
+}
+.dark .glass-menu {
+  background: rgba(30, 38, 30, 0.94);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* 居中弹窗入场：轻微放大 + 淡入，同一条弹簧曲线。 */
+@keyframes modal-pop {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-modal-pop {
+  animation: modal-pop 0.28s var(--glass-spring) both;
+}
+
+/* 玻璃输入框：纯色半透底 + 圆角，聚焦时绿边，不用渐变。 */
+.glass-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.55);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  color: #1f2937;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.glass-input::placeholder { color: #9ca3af; }
+.glass-input:focus {
+  border-color: rgba(34, 197, 94, 0.7);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+.dark .glass-input {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f3f4f6;
+}
+.dark .glass-input::placeholder { color: #6b7280; }
+
 /* 顶栏圆形玻璃按钮：返回 / 主题 / 用户，共用同一个透明度。 */
 .glass-icon-btn {
   width: 40px;
