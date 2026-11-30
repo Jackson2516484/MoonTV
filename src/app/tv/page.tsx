@@ -303,7 +303,7 @@ export default function TvPage() {
       </div>
 
       {hint && (
-        <div className='fixed bottom-24 left-1/2 -translate-x-1/2 rounded-lg bg-gray-800 px-4 py-2 text-sm'>
+        <div className='moontv-toast fixed left-1/2 -translate-x-1/2 rounded-lg bg-gray-800 px-4 py-2 text-sm'>
           {hint}
         </div>
       )}

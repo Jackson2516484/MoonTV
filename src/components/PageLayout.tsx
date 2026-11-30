@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { Suspense } from 'react';
 import MobileHeader from '@/components/MobileHeader';
@@ -18,23 +18,21 @@ export default function PageLayout({
   className = '',
 }: PageLayoutProps) {
   return (
-    <div className='flex min-h-screen bg-gray-50 dark:bg-black relative overflow-hidden'>
+    <div className='flex min-h-screen bg-gray-50 dark:bg-black relative overflow-x-clip'>
       <BackButtonHandler />
 
       <Suspense fallback={<div className="hidden lg:block w-64 bg-gray-50 dark:bg-black" />}>
         <Sidebar activePath={activePath} />
       </Suspense>
 
-      <div className='flex-1 flex flex-col min-w-0 mb-14 lg:mb-0 relative'>
+      <div className='flex-1 flex flex-col min-w-0 relative'>
         <MobileHeader />
 
-        {/* 内容区域：Top Padding 增加适配新的 Header 高度 (4rem) */}
-        <main
-          className={`flex-1 overflow-y-auto overflow-x-hidden ${className}`}
-          style={{
-            paddingTop: 'calc(4rem + env(safe-area-inset-top))'
-          }}
-        >
+        {/* 内容区域：顶部/底部留白由 liquid-glass.css 的 .moontv-main 统一管，
+            桌面端不再顶着 64px 空白，移动端底部不再被悬浮导航盖住。
+            这里不再用 overflow-y-auto 做嵌套滚动：页面用整页滚动，
+            豆瓣无限滚动的 IntersectionObserver 和搜索页的返回顶部才能正常工作。 */}
+        <main className={`moontv-main flex-1 min-w-0 ${className}`}>
           {children}
         </main>
 

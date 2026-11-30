@@ -12,6 +12,7 @@ import { DoubanItem, DoubanResult } from '@/lib/types';
 import DoubanCardSkeleton from '@/components/DoubanCardSkeleton';
 import DoubanCustomSelector from '@/components/DoubanCustomSelector';
 import DoubanSelector from '@/components/DoubanSelector';
+import GlassPagination from '@/components/GlassPagination';
 import PageLayout from '@/components/PageLayout';
 import VideoCard from '@/components/VideoCard';
 
@@ -379,9 +380,25 @@ function DoubanPageClient() {
     return activePath;
   };
 
+  // 手动翻页兜底：无限滚动哨兵在短屏 / 横屏下可能一直不可见，
+  // 此时用户仍可点“加载更多”；上一页回到第 1 页重新加载。
+  const handleLoadMore = useCallback(() => {
+    if (!hasMore || isLoadingMore || loading) return;
+    setCurrentPage((prev) => prev + 1);
+  }, [hasMore, isLoadingMore, loading]);
+
+  const handlePrevPage = useCallback(() => {
+    if (currentPage === 0 || loading || isLoadingMore) return;
+    // 无限滚动是追加式加载：回退一页就是去掉最后 25 条，
+    // 前面的页都在内存里，不用重新请求。
+    setDoubanData((prev) => prev.slice(0, currentPage * 25));
+    setCurrentPage((prev) => prev - 1);
+    setHasMore(true);
+  }, [currentPage, loading, isLoadingMore]);
+
   return (
     <PageLayout activePath={getActivePath()}>
-      <div className='px-4 sm:px-10 py-4 sm:py-8 overflow-visible'>
+      <div className='moontv-container py-4 sm:py-8 overflow-visible'>
         {/* 页面标题和选择器 */}
         <div className='mb-6 sm:mb-8 space-y-4 sm:space-y-6'>
           {/* 页面标题 */}
@@ -394,9 +411,9 @@ function DoubanPageClient() {
             </p>
           </div>
 
-          {/* 选择器组件 */}
+          {/* 选择器组件：流式透明玻璃卡片 */}
           {type !== 'custom' ? (
-            <div className='bg-white/60 dark:bg-gray-800/40 rounded-2xl p-4 sm:p-6 border border-gray-200/30 dark:border-gray-700/30 backdrop-blur-sm'>
+            <div className='liquid-glass liquid-glass-card relative p-4 sm:p-6'>
               <DoubanSelector
                 type={type as 'movie' | 'tv' | 'show'}
                 primarySelection={primarySelection}
@@ -406,7 +423,7 @@ function DoubanPageClient() {
               />
             </div>
           ) : (
-            <div className='bg-white/60 dark:bg-gray-800/40 rounded-2xl p-4 sm:p-6 border border-gray-200/30 dark:border-gray-700/30 backdrop-blur-sm'>
+            <div className='liquid-glass liquid-glass-card relative p-4 sm:p-6'>
               <DoubanCustomSelector
                 customCategories={customCategories}
                 primarySelection={primarySelection}
@@ -419,9 +436,9 @@ function DoubanPageClient() {
         </div>
 
         {/* 内容展示区域 */}
-        <div className='max-w-[95%] mx-auto mt-8 overflow-visible'>
-          {/* 内容网格 */}
-          <div className='justify-start grid grid-cols-3 gap-x-2 gap-y-12 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] sm:gap-x-8 sm:gap-y-20'>
+        <div className='mt-8 overflow-visible'>
+          {/* 内容网格：统一用 .moontv-grid，手机 3 列、平板/桌面按 160px 自动填满 */}
+          <div className='moontv-grid'>
             {loading || !selectorsReady
               ? // 显示骨架屏
                 skeletonData.map((index) => <DoubanCardSkeleton key={index} />)
@@ -441,17 +458,16 @@ function DoubanPageClient() {
                 ))}
           </div>
 
-          {/* 加载更多指示器 */}
+          {/* 加载更多：哨兵仍保留做自动加载，下方再加玻璃分页条做手动兜底 */}
           {hasMore && !loading && (
             <div
               ref={(el) => {
-                if (el && el.offsetParent !== null) {
-                  (
-                    loadingRef as React.MutableRefObject<HTMLDivElement | null>
-                  ).current = el;
-                }
+                (
+                  loadingRef as React.MutableRefObject<HTMLDivElement | null>
+                ).current = el;
               }}
-              className='flex justify-center mt-12 py-8'
+              className='flex justify-center py-4'
+              aria-hidden='true'
             >
               {isLoadingMore && (
                 <div className='flex items-center gap-2'>
@@ -462,9 +478,16 @@ function DoubanPageClient() {
             </div>
           )}
 
-          {/* 没有更多数据提示 */}
-          {!hasMore && doubanData.length > 0 && (
-            <div className='text-center text-gray-500 py-8'>已加载全部内容</div>
+          {!loading && doubanData.length > 0 && (
+            <GlassPagination
+              currentPage={currentPage}
+              hasMore={hasMore}
+              loading={isLoadingMore}
+              totalLoaded={doubanData.length}
+              pageSize={25}
+              onNext={handleLoadMore}
+              onPrev={handlePrevPage}
+            />
           )}
 
           {/* 加载失败：显示原因和重试按钮，不再无限骨架屏 */}

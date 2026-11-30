@@ -59,17 +59,29 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
     return () => clearTimeout(timeoutId);
   }, [activeIndex]);
 
+  // 横竖屏 / 字体加载后按钮宽度会变，指示器必须跟着重算，
+  // 否则滑块会停在旧位置、盖错一项。
+  useEffect(() => {
+    window.addEventListener('resize', updateIndicatorPosition);
+    window.addEventListener('orientationchange', updateIndicatorPosition);
+    document.fonts?.ready.then(updateIndicatorPosition).catch(() => {});
+    return () => {
+      window.removeEventListener('resize', updateIndicatorPosition);
+      window.removeEventListener('orientationchange', updateIndicatorPosition);
+    };
+  }, []);
+
   return (
     <div
       ref={containerRef}
-      className={`relative inline-flex bg-gray-300/80 rounded-full p-1 dark:bg-gray-700 ${
-        className || ''
-      }`}
+      role='tablist'
+      aria-label='页面切换'
+      className={`glass-tabs liquid-glass relative ${className || ''}`}
     >
-      {/* 滑动的白色背景指示器 */}
+      {/* 滑动的玻璃背景指示器 */}
       {indicatorStyle.width > 0 && (
         <div
-          className='absolute top-1 bottom-1 bg-white dark:bg-gray-500 rounded-full shadow-sm transition-all duration-300 ease-out'
+          className='absolute top-1 bottom-1 bg-white/80 dark:bg-white/20 rounded-full shadow-sm transition-all duration-300 ease-out'
           style={{
             left: `${indicatorStyle.left}px`,
             width: `${indicatorStyle.width}px`,
@@ -82,6 +94,8 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
         return (
           <button
             key={opt.value}
+            role='tab'
+            aria-selected={isActive}
             ref={(el) => {
               buttonRefs.current[index] = el;
             }}

@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 'use client';
 
@@ -50,14 +50,18 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   useEffect(() => {
     const runtimeConfig = (window as any).RUNTIME_CONFIG;
     if (runtimeConfig?.CUSTOM_CATEGORIES?.length > 0) {
-      setNavItems((prevItems) => [
-        ...prevItems,
-        {
-          icon: Star,
-          labelKey: 'custom',
-          href: '/douban?type=custom',
-        },
-      ]);
+      setNavItems((prevItems) =>
+        prevItems.some((i) => i.labelKey === 'custom')
+          ? prevItems
+          : [
+              ...prevItems,
+              {
+                icon: Star,
+                labelKey: 'custom',
+                href: '/douban?type=custom',
+              },
+            ]
+      );
     }
   }, []);
 
@@ -77,40 +81,36 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
 
   return (
     <nav
-      className='lg:hidden fixed left-0 right-0 z-[600] bg-white/90 backdrop-blur-xl border-t border-gray-200/50 overflow-hidden dark:bg-gray-900/80 dark:border-gray-700/50'
-      style={{
-        /* 紧贴视口底部，同时在内部留出安全区高度 */
-        bottom: 0,
-        paddingBottom: 'env(safe-area-inset-bottom)',
-        minHeight: 'calc(3.5rem + env(safe-area-inset-bottom))',
-      }}
+      aria-label='主导航'
+      className='glass-bottom-nav liquid-glass liquid-glass-pill lg:hidden'
     >
-      <ul className='flex items-center overflow-x-auto scrollbar-hide'>
+      {/* 旧版每项固定 20vw、7 项共 140vw，最后一项要横滑才看得到，
+          也没有任何“还有更多”的提示。改成 flex:1 均分，全部常驻可见。 */}
+      <ul>
         {navItems.map((item: any) => {
           const active = isActive(item.href);
           return (
-            <li
-              key={item.href}
-              className='flex-shrink-0'
-              style={{ width: '20vw', minWidth: '20vw' }}
-            >
+            <li key={item.href}>
               <Link
                 href={item.href}
-                className='flex flex-col items-center justify-center w-full h-14 gap-1 text-xs'
+                aria-current={active ? 'page' : undefined}
+                className={`nav-item flex flex-col items-center justify-center w-full gap-0.5 text-xs ${
+                  active ? 'nav-item--active' : ''
+                }`}
               >
                 <item.icon
-                  className={`h-6 w-6 ${
+                  className={`h-6 w-6 shrink-0 ${
                     active
                       ? 'text-green-600 dark:text-green-400'
                       : 'text-gray-500 dark:text-gray-400'
                   }`}
                 />
                 <span
-                  className={
+                  className={`nav-label ${
                     active
-                      ? 'text-green-600 dark:text-green-400'
+                      ? 'text-green-600 dark:text-green-400 font-medium'
                       : 'text-gray-600 dark:text-gray-300'
-                  }
+                  }`}
                 >
                   {t(item.labelKey)}
                 </span>

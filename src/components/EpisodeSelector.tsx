@@ -302,44 +302,59 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   );
 
   return (
-    <div className='md:ml-2 px-4 py-0 h-full rounded-xl bg-black/10 dark:bg-white/5 flex flex-col border border-white/0 dark:border-white/30 overflow-hidden'>
-      {/* 主要的 Tab 切换 - 无缝融入设计 */}
-      <div className='flex mb-1 -mx-6 flex-shrink-0'>
+    <div className='md:ml-2 px-4 py-3 h-full rounded-3xl liquid-glass flex flex-col overflow-hidden relative'>
+      {/* 主要的 Tab 切换：流式透明玻璃胶囊，选集 / 换源 */}
+      <div className='glass-tabs liquid-glass flex mb-3 flex-shrink-0 self-center w-full max-w-md' role='tablist' aria-label='选集或换源'>
         {totalEpisodes > 1 && (
-          <div
+          <button
+            type='button'
+            role='tab'
+            aria-selected={activeTab === 'episodes'}
             onClick={() => setActiveTab('episodes')}
-            className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
+            className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
               ${
                 activeTab === 'episodes'
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-gray-700 hover:text-green-600 bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
+                  ? 'bg-white/80 dark:bg-white/20 text-green-600 dark:text-green-400 shadow-sm'
+                  : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
               }
             `.trim()}
           >
             选集
-          </div>
+          </button>
         )}
-        <div
+        <button
+          type='button'
+          role='tab'
+          aria-selected={activeTab === 'sources'}
           onClick={handleSourceTabClick}
-          className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
+          className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
             ${
               activeTab === 'sources'
-                ? 'text-green-600 dark:text-green-400'
-                : 'text-gray-700 hover:text-green-600 bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
+                ? 'bg-white/80 dark:bg-white/20 text-green-600 dark:text-green-400 shadow-sm'
+                : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
             }
           `.trim()}
         >
           换源
-        </div>
+        </button>
       </div>
 
       {/* 选集 Tab 内容 */}
       {activeTab === 'episodes' && (
         <>
-          {/* 分类标签 */}
-          <div className='flex items-center gap-4 mb-4 border-b border-gray-300 dark:border-gray-700 -mx-6 px-6 flex-shrink-0'>
-            <div className='flex-1 overflow-x-auto' ref={categoryContainerRef}>
-              <div className='flex gap-2 min-w-max'>
+          {/* 分类标签：玻璃分页 chips + 上一页/下一页，当前页高亮 */}
+          <div className='flex items-center gap-2 mb-3 flex-shrink-0'>
+            <button
+              type='button'
+              aria-label='上一页选集'
+              disabled={displayPage === 0}
+              onClick={() => handleCategoryClick(Math.max(0, displayPage - 1))}
+              className='glass-page-chip liquid-glass flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none'
+            >
+              ‹
+            </button>
+            <div className='flex-1 min-w-0 overflow-x-auto scrollbar-hide' ref={categoryContainerRef}>
+              <div className='flex gap-2 min-w-max py-1'>
                 {categories.map((label, idx) => {
                   const isActive = idx === displayPage;
                   return (
@@ -349,26 +364,34 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         buttonRefs.current[idx] = el;
                       }}
                       onClick={() => handleCategoryClick(idx)}
-                      className={`w-20 relative py-2 text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center 
-                        ${
-                          isActive
-                            ? 'text-green-500 dark:text-green-400'
-                            : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
-                        }
-                      `.trim()}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`glass-page-chip ${
+                        isActive
+                          ? 'glass-page-chip--active'
+                          : 'liquid-glass text-gray-700 dark:text-gray-300'
+                      }`.trim()}
                     >
                       {label}
-                      {isActive && (
-                        <div className='absolute bottom-0 left-0 right-0 h-0.5 bg-green-500 dark:bg-green-400' />
-                      )}
                     </button>
                   );
                 })}
               </div>
             </div>
+            <button
+              type='button'
+              aria-label='下一页选集'
+              disabled={displayPage >= pageCount - 1}
+              onClick={() => handleCategoryClick(Math.min(pageCount - 1, displayPage + 1))}
+              className='glass-page-chip liquid-glass flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none'
+            >
+              ›
+            </button>
             {/* 向上/向下按钮 */}
             <button
-              className='flex-shrink-0 w-8 h-8 rounded-md flex items-center justify-center text-gray-700 hover:text-green-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-white/20 transition-colors transform translate-y-[-4px]'
+              type='button'
+              aria-label='切换正序 / 倒序'
+              title='切换正序 / 倒序'
+              className='glass-page-chip liquid-glass flex-shrink-0 flex items-center justify-center text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400 transition-colors'
               onClick={() => {
                 // 切换集数排序（正序/倒序）
                 setDescending((prev) => !prev);
