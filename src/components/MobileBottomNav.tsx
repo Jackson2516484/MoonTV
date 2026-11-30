@@ -4,9 +4,10 @@
 
 import { Clover, Film, Home, Radio, Search, Star, Tv } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useGlassDragSwitch } from './useGlassDragSwitch';
 
 interface MobileBottomNavProps {
   /**
@@ -18,6 +19,7 @@ interface MobileBottomNavProps {
 const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const router = useRouter();
 
   // 当前激活路径：优先使用传入的 activePath，否则回退到浏览器地址
   const currentActive = activePath ?? pathname;
@@ -79,39 +81,24 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
     );
   };
 
-  // 流式玻璃滑块：量出当前激活项的位置/宽度，滑块用弹簧曲线“流”过去，
-  // 和分类切换的 glass-indicator 是同一套玻璃、同一条曲线。
-  // 横竖屏 / 字体加载后宽度会变，必须跟着重算，否则滑块停在旧位置。
-  const navRef = useRef<HTMLUListElement>(null);
-  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
-  const [indicatorStyle, setIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
   const activeIndex = navItems.findIndex((item) => isActive(item.href));
 
-  useEffect(() => {
-    const update = () => {
-      const el = activeIndex >= 0 ? itemRefs.current[activeIndex] : null;
-      const container = navRef.current;
-      if (!el || !container) return;
-      const r = el.getBoundingClientRect();
-      const c = container.getBoundingClientRect();
-      if (r.width > 0) {
-        setIndicatorStyle({ left: r.left - c.left, width: r.width });
-      }
-    };
-    const t = setTimeout(update, 0);
-    window.addEventListener('resize', update);
-    window.addEventListener('orientationchange', update);
-    document.fonts?.ready.then(update).catch(() => {});
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener('resize', update);
-      window.removeEventListener('orientationchange', update);
-    };
-  }, [activeIndex, navItems.length]);
+  // iOS 27 滑动式流式玻璃：手指按住底栏滑动，玻璃药丸跟手指走，
+  // 松手吸附到最近的分页并切换；轻点仍走原来的链接跳转。
+  const {
+    containerRef,
+    setItemRef,
+    indicatorStyle,
+    handlers,
+  } = useGlassDragSwitch({
+    count: navItems.length,
+    activeIndex,
+    orientation: 'horizontal',
+    onSelect: (index) => {
+      const href = navItems[index]?.href;
+      if (href && !isActive(href)) router.push(href);
+    },
+  });
 
   return (
     <nav
@@ -120,26 +107,20 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
     >
       {/* 旧版每项固定 20vw、7 项共 140vw，最后一项要横滑才看得到，
           也没有任何“还有更多”的提示。改成 flex:1 均分，全部常驻可见。 */}
-      <ul ref={navRef}>
-        {indicatorStyle.width > 0 && (
-          <div
-            className='nav-indicator'
-            aria-hidden='true'
-            style={{
-              left: `${indicatorStyle.left}px`,
-              width: `${indicatorStyle.width}px`,
-            }}
-          />
-        )}
+      <ul
+        ref={containerRef as any}
+        {...handlers}
+        className='glass-drag'
+      >
+        <div
+          className='nav-indicator'
+          aria-hidden='true'
+          style={indicatorStyle}
+        />
         {navItems.map((item: any, index: number) => {
           const active = isActive(item.href);
           return (
-            <li
-              key={item.href}
-              ref={(el) => {
-                itemRefs.current[index] = el;
-              }}
-            >
+            <li key={item.href} ref={setItemRef(index) as any}>
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}

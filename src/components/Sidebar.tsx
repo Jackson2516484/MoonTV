@@ -15,6 +15,7 @@ import {
 } from 'react';
 
 import { useSite } from './SiteProvider';
+import { useGlassDragSwitch } from './useGlassDragSwitch';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface SidebarContextType {
@@ -163,16 +164,67 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
     }
   }, []);
 
+  // iOS 27 滑动式流式玻璃（竖向）：手指按住侧边栏上下滑动，玻璃滑块跟
+  // 手指走，松手吸附到最近的分页并切换；轻点仍走原来的链接跳转。
+  const allNavItems = [
+    { href: '/' },
+    { href: '/search' },
+    ...menuItems,
+  ];
+  const sidebarActiveIndex = (() => {
+    const decodedActive = decodeURIComponent(active);
+    const idx = allNavItems.findIndex((item) => {
+      const typeMatch = item.href.match(/type=([^&]+)/)?.[1];
+      const decodedItemHref = decodeURIComponent(item.href);
+      return (
+        decodedActive === decodedItemHref ||
+        (decodedActive.startsWith('/douban') &&
+          typeMatch &&
+          decodedActive.includes(`type=${typeMatch}`))
+      );
+    });
+    return idx;
+  })();
+  const {
+    containerRef: sidebarRef,
+    setItemRef: setSidebarItemRef,
+    indicatorStyle: sidebarIndicatorStyle,
+    handlers: sidebarHandlers,
+  } = useGlassDragSwitch({
+    count: allNavItems.length,
+    activeIndex: sidebarActiveIndex,
+    orientation: 'vertical',
+    onSelect: (index) => {
+      const href = allNavItems[index]?.href;
+      if (!href) return;
+      if (href === '/search') handleSearchClick();
+      else router.push(href);
+      setActive(href);
+    },
+  });
+
   return (
     <SidebarContext.Provider value={contextValue}>
       {/* 在移动端隐藏侧边栏 */}
       <div className='hidden lg:flex'>
         <aside
           data-sidebar
-          className={`glass-sidebar liquid-glass fixed top-0 left-0 h-screen transition-all duration-300 border-r-0 z-10 ${
+          ref={sidebarRef as any}
+          {...sidebarHandlers}
+          className={`glass-sidebar glass-drag--vertical liquid-glass fixed top-0 left-0 h-screen transition-all duration-300 border-r-0 z-10 ${
             isCollapsed ? 'w-16' : 'w-64'
           }`}
         >
+          <div
+            className='glass-indicator'
+            aria-hidden='true'
+            style={{
+              ...sidebarIndicatorStyle,
+              left: '8px',
+              right: '8px',
+              width: 'auto',
+            }}
+          />
           <div className='flex h-full flex-col'>
             {/* 顶部 Logo 区域 */}
             <div className='relative h-16'>
@@ -198,6 +250,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
             {/* 首页和搜索导航 */}
             <nav className='px-2 mt-4 space-y-1'>
               <Link
+                ref={setSidebarItemRef(0) as any}
                 href='/'
                 onClick={() => setActive('/')}
                 data-active={active === '/'}
@@ -215,6 +268,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
                 )}
               </Link>
               <Link
+                ref={setSidebarItemRef(1) as any}
                 href='/search'
                 onClick={(e) => {
                   e.preventDefault();
@@ -256,6 +310,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
                   return (
                     <Link
                       key={item.labelKey}
+                      ref={setSidebarItemRef(menuItems.findIndex((m: any) => m.href === item.href) + 2) as any}
                       href={item.href}
                       onClick={() => setActive(item.href)}
                       data-active={isActive}

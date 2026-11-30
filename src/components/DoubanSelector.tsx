@@ -2,7 +2,8 @@
 
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
+import { useGlassDragSwitch } from './useGlassDragSwitch';
 
 interface SelectorOption {
   label: string;
@@ -17,6 +18,55 @@ interface DoubanSelectorProps {
   onSecondaryChange: (value: string) => void;
 }
 
+/* 一行胶囊选择器：iOS 27 滑动式流式玻璃，手指按住滑动，玻璃滑块跟
+ * 手指走，松手吸附到最近的选项并切换；轻点仍走原来的按钮点击。 */
+const CapsuleRow: React.FC<{
+  options: SelectorOption[];
+  activeValue: string | undefined;
+  onChange: (value: string) => void;
+}> = ({ options, activeValue, onChange }) => {
+  const activeIndex = options.findIndex((opt) => opt.value === activeValue);
+  const { containerRef, setItemRef, indicatorStyle, handlers } =
+    useGlassDragSwitch({
+      count: options.length,
+      activeIndex,
+      orientation: 'horizontal',
+      onSelect: (index) => {
+        const value = options[index]?.value;
+        if (value !== undefined && value !== activeValue) onChange(value);
+      },
+    });
+
+  return (
+    <div
+      ref={containerRef as any}
+      {...handlers}
+      className='glass-tabs glass-drag liquid-glass relative inline-flex rounded-full p-0.5 sm:p-1'
+    >
+      {/* 滑动的玻璃背景指示器 */}
+      <div className='glass-indicator' style={indicatorStyle} />
+
+      {options.map((option, index) => {
+        const isActive = activeValue === option.value;
+        return (
+          <button
+            key={option.value}
+            ref={setItemRef(index) as any}
+            onClick={() => onChange(option.value)}
+            className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
+              isActive
+                ? 'text-gray-900 dark:text-gray-100 cursor-default'
+                : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 const DoubanSelector: React.FC<DoubanSelectorProps> = ({
   type,
   primarySelection,
@@ -24,21 +74,6 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
   onPrimaryChange,
   onSecondaryChange,
 }) => {
-  // 为不同的选择器创建独立的refs和状态
-  const primaryContainerRef = useRef<HTMLDivElement>(null);
-  const primaryButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [primaryIndicatorStyle, setPrimaryIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
-  const secondaryContainerRef = useRef<HTMLDivElement>(null);
-  const secondaryButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [secondaryIndicatorStyle, setSecondaryIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
   // 电影的一级选择器选项
   const moviePrimaryOptions: SelectorOption[] = [
     { label: '热门电影', value: '热门' },
@@ -74,186 +109,6 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
     { label: '国外', value: 'show_foreign' },
   ];
 
-  // 更新指示器位置的通用函数
-  const updateIndicatorPosition = (
-    activeIndex: number,
-    // 🟢 修复点：允许 null 类型
-    containerRef: React.RefObject<HTMLDivElement | null>,
-    buttonRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>,
-    setIndicatorStyle: React.Dispatch<
-      React.SetStateAction<{ left: number; width: number }>
-    >
-  ) => {
-    if (
-      activeIndex >= 0 &&
-      buttonRefs.current[activeIndex] &&
-      containerRef.current
-    ) {
-      const timeoutId = setTimeout(() => {
-        const button = buttonRefs.current[activeIndex];
-        const container = containerRef.current;
-        if (button && container) {
-          const buttonRect = button.getBoundingClientRect();
-          const containerRect = container.getBoundingClientRect();
-
-          if (buttonRect.width > 0) {
-            setIndicatorStyle({
-              left: buttonRect.left - containerRect.left,
-              width: buttonRect.width,
-            });
-          }
-        }
-      }, 0);
-      return () => clearTimeout(timeoutId);
-    }
-  };
-
-  // 组件挂载时立即计算初始位置
-  useEffect(() => {
-    // 主选择器初始位置
-    if (type === 'movie') {
-      const activeIndex = moviePrimaryOptions.findIndex(
-        (opt) =>
-          opt.value === (primarySelection || moviePrimaryOptions[0].value)
-      );
-      updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-    }
-
-    // 副选择器初始位置
-    let secondaryActiveIndex = -1;
-    if (type === 'movie') {
-      secondaryActiveIndex = movieSecondaryOptions.findIndex(
-        (opt) =>
-          opt.value === (secondarySelection || movieSecondaryOptions[0].value)
-      );
-    } else if (type === 'tv') {
-      secondaryActiveIndex = tvOptions.findIndex(
-        (opt) => opt.value === (secondarySelection || tvOptions[0].value)
-      );
-    } else if (type === 'show') {
-      secondaryActiveIndex = showOptions.findIndex(
-        (opt) => opt.value === (secondarySelection || showOptions[0].value)
-      );
-    }
-
-    if (secondaryActiveIndex >= 0) {
-      updateIndicatorPosition(
-        secondaryActiveIndex,
-        secondaryContainerRef,
-        secondaryButtonRefs,
-        setSecondaryIndicatorStyle
-      );
-    }
-  }, [type]); // 只在type变化时重新计算
-
-  // 监听主选择器变化
-  useEffect(() => {
-    if (type === 'movie') {
-      const activeIndex = moviePrimaryOptions.findIndex(
-        (opt) => opt.value === primarySelection
-      );
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-      return cleanup;
-    }
-  }, [primarySelection]);
-
-  // 监听副选择器变化
-  useEffect(() => {
-    let activeIndex = -1;
-    let options: SelectorOption[] = [];
-
-    if (type === 'movie') {
-      activeIndex = movieSecondaryOptions.findIndex(
-        (opt) => opt.value === secondarySelection
-      );
-      options = movieSecondaryOptions;
-    } else if (type === 'tv') {
-      activeIndex = tvOptions.findIndex(
-        (opt) => opt.value === secondarySelection
-      );
-      options = tvOptions;
-    } else if (type === 'show') {
-      activeIndex = showOptions.findIndex(
-        (opt) => opt.value === secondarySelection
-      );
-      options = showOptions;
-    }
-
-    if (options.length > 0) {
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        secondaryContainerRef,
-        secondaryButtonRefs,
-        setSecondaryIndicatorStyle
-      );
-      return cleanup;
-    }
-  }, [secondarySelection]);
-
-  // 渲染胶囊式选择器
-  const renderCapsuleSelector = (
-    options: SelectorOption[],
-    activeValue: string | undefined,
-    onChange: (value: string) => void,
-    isPrimary = false
-  ) => {
-    const containerRef = isPrimary
-      ? primaryContainerRef
-      : secondaryContainerRef;
-    const buttonRefs = isPrimary ? primaryButtonRefs : secondaryButtonRefs;
-    const indicatorStyle = isPrimary
-      ? primaryIndicatorStyle
-      : secondaryIndicatorStyle;
-
-    return (
-      <div
-        ref={containerRef}
-        className='glass-tabs liquid-glass relative inline-flex rounded-full p-0.5 sm:p-1'
-      >
-        {/* 滑动的白色背景指示器 */}
-        {indicatorStyle.width > 0 && (
-          <div
-            className='glass-indicator'
-            style={{
-              left: `${indicatorStyle.left}px`,
-              width: `${indicatorStyle.width}px`,
-            }}
-          />
-        )}
-
-        {options.map((option, index) => {
-          const isActive = activeValue === option.value;
-          return (
-            <button
-              key={option.value}
-              ref={(el) => {
-                buttonRefs.current[index] = el;
-              }}
-              onClick={() => onChange(option.value)}
-              className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
-                isActive
-                  ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                  : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-              }`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
-
   return (
     <div className='space-y-4 sm:space-y-6'>
       {/* 电影类型 - 显示两级选择器 */}
@@ -265,12 +120,11 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
               分类
             </span>
             <div className='overflow-x-auto'>
-              {renderCapsuleSelector(
-                moviePrimaryOptions,
-                primarySelection || moviePrimaryOptions[0].value,
-                onPrimaryChange,
-                true
-              )}
+              <CapsuleRow
+                options={moviePrimaryOptions}
+                activeValue={primarySelection || moviePrimaryOptions[0].value}
+                onChange={onPrimaryChange}
+              />
             </div>
           </div>
 
@@ -280,12 +134,13 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
               地区
             </span>
             <div className='overflow-x-auto'>
-              {renderCapsuleSelector(
-                movieSecondaryOptions,
-                secondarySelection || movieSecondaryOptions[0].value,
-                onSecondaryChange,
-                false
-              )}
+              <CapsuleRow
+                options={movieSecondaryOptions}
+                activeValue={
+                  secondarySelection || movieSecondaryOptions[0].value
+                }
+                onChange={onSecondaryChange}
+              />
             </div>
           </div>
         </div>
@@ -298,12 +153,11 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
             类型
           </span>
           <div className='overflow-x-auto'>
-            {renderCapsuleSelector(
-              tvOptions,
-              secondarySelection || tvOptions[0].value,
-              onSecondaryChange,
-              false
-            )}
+            <CapsuleRow
+              options={tvOptions}
+              activeValue={secondarySelection || tvOptions[0].value}
+              onChange={onSecondaryChange}
+            />
           </div>
         </div>
       )}
@@ -315,12 +169,11 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
             类型
           </span>
           <div className='overflow-x-auto'>
-            {renderCapsuleSelector(
-              showOptions,
-              secondarySelection || showOptions[0].value,
-              onSecondaryChange,
-              false
-            )}
+            <CapsuleRow
+              options={showOptions}
+              activeValue={secondarySelection || showOptions[0].value}
+              onChange={onSecondaryChange}
+            />
           </div>
         </div>
       )}

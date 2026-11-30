@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 
 import { SearchResult } from '@/lib/types';
+import { useGlassDragSwitch } from './useGlassDragSwitch';
 import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
 
 // 定义视频信息类型
@@ -88,6 +89,27 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const [activeTab, setActiveTab] = useState<'episodes' | 'sources'>(
     totalEpisodes > 1 ? 'episodes' : 'sources'
   );
+  // iOS 27 滑动式流式玻璃：手指按住选集/换源条滑动，玻璃滑块跟手指走，
+  // 松手吸附到最近的分页并切换；轻点仍走原来的按钮点击。
+  const tabOptions: ('episodes' | 'sources')[] =
+    totalEpisodes > 1 ? ['episodes', 'sources'] : ['sources'];
+  const tabActiveIndex = tabOptions.indexOf(activeTab);
+  const {
+    containerRef: tabContainerRef,
+    setItemRef: setTabItemRef,
+    indicatorStyle: tabIndicatorStyle,
+    handlers: tabHandlers,
+  } = useGlassDragSwitch({
+    count: tabOptions.length,
+    activeIndex: tabActiveIndex,
+    orientation: 'horizontal',
+    onSelect: (index) => {
+      const tab = tabOptions[index];
+      if (tab === 'sources') handleSourceTabClick();
+      else if (tab) setActiveTab(tab);
+    },
+  });
+
 
   // 当前分页索引（0 开始）
   const initialPage = Math.floor((value - 1) / episodesPerPage);
@@ -304,17 +326,19 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   return (
     <div className='md:ml-2 px-4 py-3 h-full rounded-3xl liquid-glass flex flex-col overflow-hidden relative'>
       {/* 主要的 Tab 切换：流式透明玻璃胶囊，选集 / 换源 */}
-      <div className='glass-tabs liquid-glass flex mb-3 flex-shrink-0 self-center w-full max-w-md' role='tablist' aria-label='选集或换源'>
+      <div ref={tabContainerRef as any} {...tabHandlers} className='glass-tabs glass-drag liquid-glass relative flex mb-3 flex-shrink-0 self-center w-full max-w-md' role='tablist' aria-label='选集或换源'>
+        <div className='glass-indicator' style={tabIndicatorStyle} />
         {totalEpisodes > 1 && (
           <button
             type='button'
             role='tab'
             aria-selected={activeTab === 'episodes'}
             onClick={() => setActiveTab('episodes')}
+            ref={setTabItemRef(tabOptions.indexOf('episodes')) as any}
             className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
               ${
                 activeTab === 'episodes'
-                  ? 'glass-tab-active text-green-600 dark:text-green-400'
+                  ? 'text-gray-900 dark:text-gray-100'
                   : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
               }
             `.trim()}
@@ -327,10 +351,11 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           role='tab'
           aria-selected={activeTab === 'sources'}
           onClick={handleSourceTabClick}
+          ref={setTabItemRef(tabOptions.indexOf('sources')) as any}
           className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
             ${
               activeTab === 'sources'
-                ? 'glass-tab-active text-green-600 dark:text-green-400'
+                ? 'text-gray-900 dark:text-gray-100'
                 : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
             }
           `.trim()}

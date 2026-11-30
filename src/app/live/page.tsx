@@ -1372,7 +1372,7 @@ function LivePageClient() {
 
         {/* 直播中转设置 */}
         {showRelayForm && (
-          <div className='rounded-xl bg-white dark:bg-gray-900 p-4 shadow ring-1 ring-gray-200/60 dark:ring-gray-800 space-y-2'>
+          <div className='liquid-glass liquid-glass-card p-4 space-y-2'>
             <p className='text-sm font-medium text-gray-800 dark:text-gray-200'>
               {t('relay')}
             </p>
@@ -1407,21 +1407,21 @@ function LivePageClient() {
 
         {/* 导入表单 */}
         {showAddForm && (
-          <div className='rounded-xl bg-white dark:bg-gray-900 p-4 shadow ring-1 ring-gray-200/60 dark:ring-gray-800 space-y-3'>
+          <div className='liquid-glass liquid-glass-card p-4 space-y-3'>
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
               <input
                 type='text'
                 value={newSourceName}
                 onChange={(e) => setNewSourceName(e.target.value)}
                 placeholder={t('sourceName')}
-                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-green-500 focus:outline-none'
+                className='w-full rounded-full liquid-glass px-4 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none'
               />
               <input
                 type='text'
                 value={newSourceUrl}
                 onChange={(e) => setNewSourceUrl(e.target.value)}
                 placeholder={t('sourceUrl')}
-                className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-green-500 focus:outline-none'
+                className='w-full rounded-full liquid-glass px-4 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none'
               />
             </div>
             <p className='text-xs text-gray-500 dark:text-gray-400'>
@@ -1486,10 +1486,10 @@ function LivePageClient() {
                 <button
                   key={source.key}
                   onClick={() => handleSourceSelect(source)}
-                  className={`flex-shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                  className={`glass-page-chip liquid-glass flex-shrink-0 flex items-center gap-1.5 text-sm font-medium ${
                     active
-                      ? 'bg-green-600 text-white'
-                      : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 ring-1 ring-gray-200 dark:ring-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800'
+                      ? 'glass-page-chip--active'
+                      : 'text-gray-700 dark:text-gray-300'
                   }`}
                 >
                   {source.name}
@@ -1644,7 +1644,7 @@ function LivePageClient() {
         )}
 
         {/* 频道列表 */}
-        <div className='rounded-xl bg-white dark:bg-gray-900 shadow ring-1 ring-gray-200/60 dark:ring-gray-800 overflow-hidden'>
+        <div className='liquid-glass liquid-glass-card overflow-hidden'>
           {/* 搜索 */}
           <div className='p-3 border-b border-gray-100 dark:border-gray-800'>
             <input
@@ -1652,7 +1652,7 @@ function LivePageClient() {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={t('searchChannels')}
-              className='w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-green-500 focus:outline-none'
+              className='w-full rounded-full liquid-glass px-4 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none'
             />
           </div>
 
@@ -1663,10 +1663,10 @@ function LivePageClient() {
                 <button
                   key={group}
                   onClick={() => setSelectedGroup(group)}
-                  className={`flex-shrink-0 rounded-full px-3 py-1 text-xs transition-colors ${
+                  className={`glass-page-chip liquid-glass flex-shrink-0 text-xs ${
                     selectedGroup === group
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+                      ? 'glass-page-chip--active'
+                      : 'text-gray-600 dark:text-gray-400'
                   }`}
                 >
                   {group}
@@ -1704,7 +1704,7 @@ function LivePageClient() {
                         onMouseEnter={() => handleChannelHover(channel)}
                         className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
                           active
-                            ? 'bg-green-50 dark:bg-green-900/20'
+                            ? 'bg-green-500/15 dark:bg-green-400/15'
                             : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'
                         }`}
                       >

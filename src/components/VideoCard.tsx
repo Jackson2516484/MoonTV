@@ -326,7 +326,7 @@ export default function VideoCard({
 
         {/* 徽章 */}
         {config.showRating && rate && (
-          <div className='video-card-badge absolute top-2 right-2 bg-pink-500/75 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ease-out group-hover:scale-110'>
+          <div className='video-card-badge absolute top-2 right-2 bg-pink-500/60 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ease-out group-hover:scale-110'>
             {rate}
           </div>
         )}
@@ -335,7 +335,7 @@ export default function VideoCard({
             集数改到左上角；豆瓣链接只在悬停时出现，仍在左上但会盖住集数，
             因此悬停时集数徽章让位到左下角上方。 */}
         {actualEpisodes && actualEpisodes > 1 && (
-          <div className='video-card-badge absolute top-2 left-2 bg-green-500/75 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md transition-all duration-300 ease-out group-hover:scale-110'>
+          <div className='video-card-badge absolute top-2 left-2 bg-green-500/60 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md transition-all duration-300 ease-out group-hover:scale-110'>
             {currentEpisode
               ? `${currentEpisode}/${actualEpisodes}`
               : actualEpisodes}

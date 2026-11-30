@@ -2,7 +2,8 @@
 
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useGlassDragSwitch } from './useGlassDragSwitch';
 
 interface CustomCategory {
   name: string;
@@ -18,6 +19,55 @@ interface DoubanCustomSelectorProps {
   onSecondaryChange: (value: string) => void;
 }
 
+/* 一行胶囊选择器：iOS 27 滑动式流式玻璃，手指按住滑动，玻璃滑块跟
+ * 手指走，松手吸附到最近的选项并切换；轻点仍走原来的按钮点击。 */
+const CapsuleRow: React.FC<{
+  options: { label: string; value: string }[];
+  activeValue: string | undefined;
+  onChange: (value: string) => void;
+}> = ({ options, activeValue, onChange }) => {
+  const activeIndex = options.findIndex((opt) => opt.value === activeValue);
+  const { containerRef, setItemRef, indicatorStyle, handlers } =
+    useGlassDragSwitch({
+      count: options.length,
+      activeIndex,
+      orientation: 'horizontal',
+      onSelect: (index) => {
+        const value = options[index]?.value;
+        if (value !== undefined && value !== activeValue) onChange(value);
+      },
+    });
+
+  return (
+    <div
+      ref={containerRef as any}
+      {...handlers}
+      className='glass-tabs glass-drag liquid-glass relative inline-flex rounded-full p-0.5 sm:p-1'
+    >
+      {/* 滑动的玻璃背景指示器 */}
+      <div className='glass-indicator' style={indicatorStyle} />
+
+      {options.map((option, index) => {
+        const isActive = activeValue === option.value;
+        return (
+          <button
+            key={option.value}
+            ref={setItemRef(index) as any}
+            onClick={() => onChange(option.value)}
+            className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
+              isActive
+                ? 'text-gray-900 dark:text-gray-100 cursor-default'
+                : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
   customCategories,
   primarySelection,
@@ -25,21 +75,6 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
   onPrimaryChange,
   onSecondaryChange,
 }) => {
-  // 为不同的选择器创建独立的refs和状态
-  const primaryContainerRef = useRef<HTMLDivElement>(null);
-  const primaryButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [primaryIndicatorStyle, setPrimaryIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
-  const secondaryContainerRef = useRef<HTMLDivElement>(null);
-  const secondaryButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [secondaryIndicatorStyle, setSecondaryIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
   // 二级选择器滚动容器的ref
   const secondaryScrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -80,196 +115,18 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
     }
   }, []);
 
-    // 添加二级选择器的鼠标滚轮事件监听器
+  // 添加二级选择器的鼠标滚轮事件监听器（滚轮事件会从胶囊冒泡到滚动容器）
   useEffect(() => {
     const scrollContainer = secondaryScrollContainerRef.current;
-    const capsuleContainer = secondaryContainerRef.current;
-
-    if (scrollContainer && capsuleContainer) {
-      // 同时监听滚动容器和胶囊容器的滚轮事件
+    if (scrollContainer && secondaryOptions.length > 0) {
       scrollContainer.addEventListener('wheel', handleSecondaryWheel, {
         passive: false,
       });
-      capsuleContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-
       return () => {
         scrollContainer.removeEventListener('wheel', handleSecondaryWheel);
-        capsuleContainer.removeEventListener('wheel', handleSecondaryWheel);
-      };
-    }
-  }, [handleSecondaryWheel]);
-
-  // 当二级选项变化时重新添加事件监听器
-  useEffect(() => {
-    const scrollContainer = secondaryScrollContainerRef.current;
-    const capsuleContainer = secondaryContainerRef.current;
-
-    if (scrollContainer && capsuleContainer && secondaryOptions.length > 0) {
-      // 重新添加事件监听器
-      scrollContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-      capsuleContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-
-      return () => {
-        scrollContainer.removeEventListener('wheel', handleSecondaryWheel);
-        capsuleContainer.removeEventListener('wheel', handleSecondaryWheel);
       };
     }
   }, [handleSecondaryWheel, secondaryOptions]);
-
-   // 更新指示器位置的通用函数
-  const updateIndicatorPosition = (
-    activeIndex: number,
-    // 🟢 修复点：修改这里的类型定义，允许 null
-    containerRef: React.RefObject<HTMLDivElement | null>, 
-    buttonRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>,
-    setIndicatorStyle: React.Dispatch<
-      React.SetStateAction<{ left: number; width: number }>
-    >
-  ) => {
-    if (
-      activeIndex >= 0 &&
-      buttonRefs.current[activeIndex] &&
-      containerRef.current
-    ) {
-      const timeoutId = setTimeout(() => {
-        const button = buttonRefs.current[activeIndex];
-        const container = containerRef.current;
-        if (button && container) {
-          const buttonRect = button.getBoundingClientRect();
-          const containerRect = container.getBoundingClientRect();
-
-          if (buttonRect.width > 0) {
-            setIndicatorStyle({
-              left: buttonRect.left - containerRect.left,
-              width: buttonRect.width,
-            });
-          }
-        }
-      }, 0);
-      return () => clearTimeout(timeoutId);
-    }
-  };
-
-  // 组件挂载时立即计算初始位置
-  useEffect(() => {
-    // 主选择器初始位置
-    if (primaryOptions.length > 0) {
-      const activeIndex = primaryOptions.findIndex(
-        (opt) => opt.value === (primarySelection || primaryOptions[0].value)
-      );
-      updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-    }
-
-    // 副选择器初始位置
-    if (secondaryOptions.length > 0) {
-      const activeIndex = secondaryOptions.findIndex(
-        (opt) => opt.value === (secondarySelection || secondaryOptions[0].value)
-      );
-      updateIndicatorPosition(
-        activeIndex,
-        secondaryContainerRef,
-        secondaryButtonRefs,
-        setSecondaryIndicatorStyle
-      );
-    }
-  }, [primaryOptions, secondaryOptions]); // 当选项变化时重新计算
-
-  // 监听主选择器变化
-  useEffect(() => {
-    if (primaryOptions.length > 0) {
-      const activeIndex = primaryOptions.findIndex(
-        (opt) => opt.value === primarySelection
-      );
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-      return cleanup;
-    }
-  }, [primarySelection, primaryOptions]);
-
-   // 监听副选择器变化
-  useEffect(() => {
-    if (secondaryOptions.length > 0) {
-      const activeIndex = secondaryOptions.findIndex(
-        (opt) => opt.value === secondarySelection
-      );
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        secondaryContainerRef,
-        secondaryButtonRefs,
-        setSecondaryIndicatorStyle
-      );
-      return cleanup;
-    }
-  }, [secondarySelection, secondaryOptions]);
-
-  // 渲染胶囊式选择器
-  const renderCapsuleSelector = (
-    options: { label: string; value: string }[],
-    activeValue: string | undefined,
-    onChange: (value: string) => void,
-    isPrimary = false
-  ) => {
-    const containerRef = isPrimary
-      ? primaryContainerRef
-      : secondaryContainerRef;
-    const buttonRefs = isPrimary ? primaryButtonRefs : secondaryButtonRefs;
-    const indicatorStyle = isPrimary
-      ? primaryIndicatorStyle
-      : secondaryIndicatorStyle;
-
-    return (
-      <div
-        ref={containerRef}
-        className='glass-tabs liquid-glass relative inline-flex rounded-full p-0.5 sm:p-1'
-      >
-        {/* 滑动的白色背景指示器 */}
-        {indicatorStyle.width > 0 && (
-          <div
-            className='glass-indicator'
-            style={{
-              left: `${indicatorStyle.left}px`,
-              width: `${indicatorStyle.width}px`,
-            }}
-          />
-        )}
-
-        {options.map((option, index) => {
-          const isActive = activeValue === option.value;
-          return (
-            <button
-              key={option.value}
-              ref={(el) => {
-                buttonRefs.current[index] = el;
-              }}
-              onClick={() => onChange(option.value)}
-              className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
-                isActive
-                  ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                  : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-              }`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
 
   // 如果没有自定义分类，则不渲染任何内容
   if (!customCategories || customCategories.length === 0) {
@@ -286,12 +143,11 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
             类型
           </span>
           <div className='overflow-x-auto'>
-            {renderCapsuleSelector(
-              primaryOptions,
-              primarySelection || primaryOptions[0]?.value,
-              onPrimaryChange,
-              true
-            )}
+            <CapsuleRow
+              options={primaryOptions}
+              activeValue={primarySelection || primaryOptions[0]?.value}
+              onChange={onPrimaryChange}
+            />
           </div>
         </div>
 
@@ -302,12 +158,11 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
               片单
             </span>
             <div ref={secondaryScrollContainerRef} className='overflow-x-auto'>
-              {renderCapsuleSelector(
-                secondaryOptions,
-                secondarySelection || secondaryOptions[0]?.value,
-                onSecondaryChange,
-                false
-              )}
+              <CapsuleRow
+                options={secondaryOptions}
+                activeValue={secondarySelection || secondaryOptions[0]?.value}
+                onChange={onSecondaryChange}
+              />
             </div>
           </div>
         )}
@@ -317,4 +172,3 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
 };
 
 export default DoubanCustomSelector;
-
