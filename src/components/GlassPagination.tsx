@@ -91,7 +91,7 @@ export default function GlassPagination({
           {reachedLimit && maxPages
             ? `每页 ${pageSize} 条 · 最多加载 ${maxPages} 页，共 ${maxPages * pageSize} 条`
             : hasMore
-              ? `每页 ${pageSize} 条 · 点“下一页”加载更多`
+              ? `每页 ${pageSize} 条 · 下滑自动加载，也可点“下一页”`
               : `每页 ${pageSize} 条`}
         </p>
       )}
