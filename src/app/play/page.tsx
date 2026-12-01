@@ -1988,10 +1988,10 @@ function PlayPageClient() {
         </div>
 
         {/* 详情展示 */}
-        <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
+        <div className='grid grid-cols-1 lg:grid-cols-4 gap-4'>
           {/* 文字区 */}
-          <div className='md:col-span-3'>
-            <div className='liquid-glass liquid-glass-card p-6 flex flex-col min-h-0'>
+          <div className='lg:col-span-3'>
+            <div className='play-detail-card liquid-glass liquid-glass-card p-6 flex flex-col min-h-0'>
               {/* 标题 */}
               <h1 className='text-xl sm:text-2xl lg:text-3xl font-bold mb-2 tracking-wide flex items-center flex-shrink-0 text-left w-full min-w-0'>
                 {videoTitle || '影片标题'}

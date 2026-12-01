@@ -399,6 +399,25 @@ html.dark body {
   opacity: 0;
   pointer-events: none;
 }
+/* 电脑端顶栏是 sticky（在文档流里）：收起时把高度也收到 0 并淡出，
+ * 不然会在顶部留一条 64px 的空白带。overflow: hidden 只在收起时加，
+ * 平时不加，不然会把头像的下拉菜单裁掉。 */
+.desktop-header {
+  transition:
+    transform 0.35s var(--glass-spring),
+    opacity 0.3s ease,
+    height 0.35s var(--glass-spring),
+    padding-top 0.35s var(--glass-spring),
+    padding-bottom 0.35s var(--glass-spring);
+}
+.desktop-header--hidden {
+  height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
 .glass-header .header-inner {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -562,6 +581,27 @@ html.dark body {
     margin-left: -1.25rem;
     margin-right: -1.25rem;
     border-radius: 0;
+  }
+}
+
+/* 详情卡和选集面板：1023px 以下和播放器一样通栏顶满，左右对齐。
+ * 不然播放器比它们左右各宽 20px，看着就是没对齐（图三的问题）。
+ * 768–1023px 时播放器是独占一行通栏，详情也改成单列通栏才对得上，
+ * 所以详情网格的四列只在 lg+ 才启用。选集面板在 1023px 以下也是
+ * 堆在播放器下面独占一行，同样通栏；lg+ 它和播放器并排，不加边距。 */
+@media (max-width: 1023px) {
+  .play-detail-card {
+    margin-left: -1.25rem;
+    margin-right: -1.25rem;
+    border-radius: 0;
+  }
+  .play-episodes-wrap {
+    margin-left: -1.25rem;
+    margin-right: -1.25rem;
+  }
+  .play-episodes-wrap > div {
+    border-radius: 0;
+    margin-left: 0;
   }
 }
 

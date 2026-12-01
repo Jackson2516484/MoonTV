@@ -56,7 +56,7 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
             aria-selected={isActive}
             ref={setItemRef(index) as any}
             onClick={() => onChange(opt.value)}
-            className={`relative z-10 w-16 px-3 py-1 text-xs sm:w-20 sm:py-2 sm:text-sm rounded-full font-medium transition-all duration-200 cursor-pointer ${
+            className={`relative z-10 min-w-16 px-4 py-1 text-xs sm:min-w-20 sm:px-5 sm:py-2 sm:text-sm whitespace-nowrap rounded-full font-medium transition-all duration-200 cursor-pointer ${
               isActive
                 ? 'text-gray-900 dark:text-gray-100'
                 : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
