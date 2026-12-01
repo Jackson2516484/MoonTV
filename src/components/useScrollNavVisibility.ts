@@ -64,9 +64,13 @@ export function useScrollNavVisibility(): ScrollNavVisibility {
       setState((prev) => {
         // 停住时也按真实滚动位置同步 atTop，不然一次慢速滚动后
         // atTop 会一直停在旧值，顶栏就再也不藏了。
+        // 但不要把 scrollingDown 清掉：上一次划动的方向要留着。
+        // 向下划（内容往回走）刚把顶栏唤出来，停下 120ms 后如果把
+        // scrollingDown 清成 false，顶栏会立刻又藏回去，用户还没
+        // 来得及点返回 / 换主题。方向留到下一次划动再改。
         const atTop = getScrollY() < TOP_THRESHOLD_PX;
-        if (prev.idle && !prev.scrollingDown && prev.atTop === atTop) return prev;
-        return { ...prev, scrollingDown: false, idle: true, atTop };
+        if (prev.idle && prev.atTop === atTop) return prev;
+        return { ...prev, idle: true, atTop };
       });
     };
 
