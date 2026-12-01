@@ -82,7 +82,9 @@ export function useGlassDragSwitch({
 
   const updateIndicator = useCallback(() => {
     const m = measure(activeIndexRef.current);
-    if (m) setIndicator(m);
+    // 位置没变就不 setState，避免无谓重渲染，也防止 ResizeObserver
+    // 回调和 setState 之间形成循环。
+    if (m) setIndicator((prev) => (prev.pos === m.pos && prev.size === m.size ? prev : m));
   }, [measure]);
 
   // 激活项 / 数量变化、字体加载、横竖屏：指示器跟着重算位置。
@@ -95,9 +97,19 @@ export function useGlassDragSwitch({
     window.addEventListener('resize', updateIndicator);
     window.addEventListener('orientationchange', updateIndicator);
     document.fonts?.ready.then(updateIndicator).catch(() => {});
+    // 容器本身尺寸变化也要重算：侧边栏折叠/展开只改 aside 宽度，
+    // 不触发 window resize，但会改变容器盒，指示器必须跟着量一次，
+    // 否则就可能停在旧位置上（看起来像“对不上号”）。
+    let ro: ResizeObserver | null = null;
+    const container = containerRef.current;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      ro = new ResizeObserver(() => updateIndicator());
+      ro.observe(container);
+    }
     return () => {
       window.removeEventListener('resize', updateIndicator);
       window.removeEventListener('orientationchange', updateIndicator);
+      ro?.disconnect();
     };
   }, [updateIndicator]);
 
@@ -216,6 +228,9 @@ export function useGlassDragSwitch({
     setItemRef,
     indicatorStyle,
     dragging,
+    // 父组件在布局变化（例如侧边栏折叠/展开）后可以主动重算一次，
+    // 不用等窗口 resize 或激活项变化。
+    refresh: updateIndicator,
     handlers: {
       onPointerDown,
       onPointerMove,

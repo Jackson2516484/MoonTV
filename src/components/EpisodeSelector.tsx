@@ -336,7 +336,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             aria-selected={activeTab === 'episodes'}
             onClick={() => setActiveTab('episodes')}
             ref={setTabItemRef(tabOptions.indexOf('episodes')) as any}
-            className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
+            className={`relative z-10 flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
               ${
                 activeTab === 'episodes'
                   ? 'text-gray-900 dark:text-gray-100'
@@ -353,7 +353,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           aria-selected={activeTab === 'sources'}
           onClick={handleSourceTabClick}
           ref={setTabItemRef(tabOptions.indexOf('sources')) as any}
-          className={`flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
+          className={`relative z-10 flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
             ${
               activeTab === 'sources'
                 ? 'text-gray-900 dark:text-gray-100'

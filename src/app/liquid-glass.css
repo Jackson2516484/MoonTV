@@ -362,6 +362,12 @@ html.dark body {
 .glass-bottom-nav .nav-item--active {
   border-radius: var(--glass-radius-pill);
 }
+/* 底栏图标/文字要画在滑块上面（和胶囊按钮的 relative z-10 一样），
+ * 不然半透明药丸会盖住文字，字发虚；滑块本身只负责背景。 */
+.glass-bottom-nav .nav-item {
+  position: relative;
+  z-index: 1;
+}
 
 /* Header: grid instead of absolute-centred logo, so back / logo / actions
  * can never overlap each other on a narrow phone. */
