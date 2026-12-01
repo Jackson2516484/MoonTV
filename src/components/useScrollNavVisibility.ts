@@ -46,11 +46,13 @@ export function useScrollNavVisibility(): ScrollNavVisibility {
     });
 
     const markIdle = () => {
-      setState((prev) =>
-        prev.idle && !prev.scrollingDown
-          ? prev
-          : { ...prev, scrollingDown: false, idle: true }
-      );
+      setState((prev) => {
+        // 停住时也按真实滚动位置同步 atTop，不然一次慢速滚动后
+        // atTop 会一直停在旧值，顶栏就再也不藏了。
+        const atTop = window.scrollY < TOP_THRESHOLD_PX;
+        if (prev.idle && !prev.scrollingDown && prev.atTop === atTop) return prev;
+        return { ...prev, scrollingDown: false, idle: true, atTop };
+      });
     };
 
     const onScroll = () => {
@@ -59,9 +61,16 @@ export function useScrollNavVisibility(): ScrollNavVisibility {
       lastY = y;
       window.clearTimeout(idleTimer);
       idleTimer = window.setTimeout(markIdle, IDLE_DELAY_MS);
-      if (Math.abs(dy) < DIRECTION_THRESHOLD_PX) return;
+      const atTop = y < TOP_THRESHOLD_PX;
+      if (Math.abs(dy) < DIRECTION_THRESHOLD_PX) {
+        // 小幅滚动（慢速划动、平滑滚动每帧只有 1px）也要同步 atTop：
+        // 方向判定可以等大幅滚动，但“在不在顶部”必须实时准，
+        // 否则顶栏会一直以为还在顶部、永远不藏。
+        setState((prev) => (prev.atTop === atTop ? prev : { ...prev, atTop }));
+        return;
+      }
       // dy > 0：手指向上划，内容往上走；dy < 0：手指向下划，内容往回走。
-      setState({ atTop: y < TOP_THRESHOLD_PX, scrollingDown: dy < 0, idle: false });
+      setState({ atTop, scrollingDown: dy < 0, idle: false });
     };
 
     const onScrollEnd = () => {
