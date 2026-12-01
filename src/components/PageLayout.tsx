@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
+import DesktopHeader from '@/components/DesktopHeader';
 import MobileHeader from '@/components/MobileHeader';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import Sidebar from '@/components/Sidebar';
@@ -27,6 +28,7 @@ export default function PageLayout({
 
       <div className='flex-1 flex flex-col min-w-0 relative'>
         <MobileHeader />
+        <DesktopHeader />
 
         {/* 内容区域：顶部/底部留白由 liquid-glass.css 的 .moontv-main 统一管，
             桌面端不再顶着 64px 空白，移动端底部不再被悬浮导航盖住。

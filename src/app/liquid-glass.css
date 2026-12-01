@@ -256,6 +256,13 @@ html.dark body {
 @media (min-width: 1280px) {
   .moontv-grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
 }
+/* Very wide desktop (≥1600px): the 1440px content cap left dead space
+ * on both sides of a 1920px screen. Widen the column and grow the
+ * posters a touch instead of leaving the space empty. */
+@media (min-width: 1600px) {
+  :root { --moontv-content-max: 1680px; }
+  .moontv-grid { grid-template-columns: repeat(auto-fill, minmax(192px, 1fr)); }
+}
 
 /* 海报卡片标题：手机上从 14px 放到 15px，加粗不变。 */
 .video-card-glass .video-card-title {
@@ -398,6 +405,20 @@ html.dark body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Desktop sidebar panel: it was so transparent (and had no right border)
+ * that its edges were invisible, so the sliding glass pill — which is more
+ * opaque — read as if it stuck out past the panel on both sides. Give the
+ * panel a clearly visible surface and a real right edge, so the pill
+ * unmistakably sits INSIDE it. */
+.glass-sidebar {
+  background: rgba(255, 255, 255, 0.32);
+  border-right: 1px solid rgba(46, 80, 32, 0.16);
+}
+.dark .glass-sidebar {
+  background: rgba(34, 42, 34, 0.45);
+  border-right-color: rgba(255, 255, 255, 0.12);
 }
 
 /* Desktop sidebar: glass, and narrower on the iPad-landscape band

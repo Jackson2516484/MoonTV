@@ -628,10 +628,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                 if (!videoInfo.hasError) {
                                   return (
                                     <div className='flex items-end gap-3 text-xs'>
-                                      <div className='text-green-600 dark:text-green-400 font-medium text-xs'>
+                                      <div className='text-green-600 dark:text-green-400 font-medium text-xs whitespace-nowrap'>
                                         {videoInfo.loadSpeed}
                                       </div>
-                                      <div className='text-orange-600 dark:text-orange-400 font-medium text-xs'>
+                                      <div className='text-orange-600 dark:text-orange-400 font-medium text-xs whitespace-nowrap'>
                                         {videoInfo.pingTime}ms
                                       </div>
                                     </div>

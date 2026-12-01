@@ -212,7 +212,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
           data-sidebar
           ref={sidebarRef as any}
           {...sidebarHandlers}
-          className={`glass-sidebar glass-drag--vertical liquid-glass fixed top-0 left-0 h-screen transition-all duration-300 border-r-0 z-10 ${
+          className={`glass-sidebar glass-drag--vertical liquid-glass fixed top-0 left-0 h-screen transition-all duration-300 overflow-hidden z-10 ${
             isCollapsed ? 'w-16' : 'w-64'
           }`}
         >
@@ -221,8 +221,8 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
             aria-hidden='true'
             style={{
               ...sidebarIndicatorStyle,
-              left: '8px',
-              right: '8px',
+              left: '12px',
+              right: '12px',
               width: 'auto',
             }}
           />
