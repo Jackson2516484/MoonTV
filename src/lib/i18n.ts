@@ -39,6 +39,10 @@ export const translations = {
     cast: '投屏',
     casting: '正在投屏...',
     downloadVideo: '下载视频',
+    downloadSaved: '下载完成',
+    downloadShare: '分享 / 保存到文件',
+    downloadSavedPath: '文件已保存在 App 目录：',
+    downloadSourceDead: '视频源链接已失效，请点「换源」切换其他视频源后重试',
     m3uImportHint: '支持从URL或文件导入M3U播放列表',    aiNotEnabled: 'AI功能未启用，请在管理后台或环境变量中配置',
     liveTitle: '电视直播',
     aiSettings: 'AI 设置',
@@ -74,15 +78,27 @@ export const translations = {
     tvTapToCopy: '点击复制配对码',
     tvRemoteHint: '电视与手机无需同一网络，有网即可配对',
     tvInvalidCode: '请输入 6 位配对码',
+    tvRemoteSteps:
+      '1. 在电视浏览器打开本站 /tv 页面\n2. 输入电视上显示的 6 位配对码，点「连接电视」\n3. 点「推送当前节目」，电视就开始播放',
     castScan: '扫描设备',
     castScanning: '正在扫描设备...',
     castNoDevices: '未发现可投屏设备，请确认电视/盒子与当前设备连接同一网络，并检查防火墙是否放行 8899 端口',
-    castServerHint: '投屏服务地址（默认 http://本机IP:8899，由伴生服务提供）',
+    castServerHint: '投屏服务地址（由本地伴生服务提供，未配置可留空）',
     castDevices: '发现设备',
     castRescan: '重新扫描',
     castSystem: '系统投屏（AirPlay / Chromecast）',
     castNoVideo: '当前没有可投屏的视频',
     castUnknownDevice: '未知设备',
+    castDlnaTitle: 'DLNA 投屏（高级）',
+    castDlnaHint:
+      '需在同一 Wi-Fi 的电脑上运行本地伴生服务：执行 node server/dlna.js，再把 http://<电脑局域网 IP>:8899 填到这里。未配置请留空。',
+    castDlnaNotConfigured:
+      '请先填写投屏服务地址（DLNA 需要本地伴生服务，见下方说明）',
+    castSystemUnsupported:
+      '当前 App 内不支持系统投屏（AirPlay / Chromecast），请用下面的「手机遥控电视」',
+    castPushed: '已推送到电视',
+    castSourceDeadHint:
+      '如果电视一直黑屏，可能是视频源已失效，请回播放页点「换源」切换后重试',
     relay: '直播中转',
     relayOn: '中转中',
     relayClear: '清除中转',
@@ -136,6 +152,10 @@ export const translations = {
     cast: '投放',
     casting: '正在投放...',
     downloadVideo: '下載影片',
+    downloadSaved: '下載完成',
+    downloadShare: '分享 / 儲存到檔案',
+    downloadSavedPath: '檔案已儲存在 App 目錄：',
+    downloadSourceDead: '影片源連結已失效，請點「換源」切換其他影片源後重試',
     m3uImportHint: '支援從URL或檔案匯入M3U播放清單',    aiNotEnabled: 'AI功能未啟用，請在管理後台或環境變數中設定',
     liveTitle: '電視直播',
     aiSettings: 'AI 設定',
@@ -171,15 +191,27 @@ export const translations = {
     tvTapToCopy: '點擊複製配對碼',
     tvRemoteHint: '電視與手機無需同一網絡，有網即可配對',
     tvInvalidCode: '請輸入 6 位配對碼',
+    tvRemoteSteps:
+      '1. 在電視瀏覽器打開本站 /tv 頁面\n2. 輸入電視上顯示的 6 位配對碼，點「連接電視」\n3. 點「推送當前頻道」，電視就開始播放',
     castScan: '掃描設備',
     castScanning: '正在掃描設備...',
     castNoDevices: '未發現可投放裝置，請確認電視/盒子與目前裝置連線同一網路，並檢查防火牆是否放行 8899 連接埠',
-    castServerHint: '投放服務位址（預設 http://本機IP:8899，由伴生服務提供）',
+    castServerHint: '投放服務位址（由本地伴生服務提供，未設定可留空）',
     castDevices: '發現裝置',
     castRescan: '重新掃描',
     castSystem: '系統投放（AirPlay / Chromecast）',
     castNoVideo: '目前沒有可投放的影片',
     castUnknownDevice: '未知裝置',
+    castDlnaTitle: 'DLNA 投放（進階）',
+    castDlnaHint:
+      '需在同一 Wi-Fi 的電腦上執行本地伴生服務：執行 node server/dlna.js，再把 http://<電腦區域網路 IP>:8899 填到這裡。未設定請留空。',
+    castDlnaNotConfigured:
+      '請先填寫投放服務位址（DLNA 需要本地伴生服務，見下方說明）',
+    castSystemUnsupported:
+      '目前 App 內不支援系統投放（AirPlay / Chromecast），請用下面的「手機遙控電視」',
+    castPushed: '已推送到電視',
+    castSourceDeadHint:
+      '如果電視一直黑畫面，可能是影片源已失效，請回播放頁點「換源」切換後重試',
     relay: '直播中轉',
     relayOn: '中轉中',
     relayClear: '清除中轉',
@@ -232,6 +264,11 @@ export const translations = {
     cast: 'Cast',
     casting: 'Casting...',
     downloadVideo: 'Download Video',
+    downloadSaved: 'Download complete',
+    downloadShare: 'Share / Save to Files',
+    downloadSavedPath: 'File saved in the app directory:',
+    downloadSourceDead:
+      'The video source link is dead. Tap "Switch source" on the play page and retry with another source.',
     m3uImportHint: 'Import M3U playlists from URL or file',    aiNotEnabled:
       'AI is not enabled. Configure it in the admin panel or environment variables',
     liveTitle: 'Live TV',
@@ -268,15 +305,28 @@ export const translations = {
     tvTapToCopy: 'Tap to copy pair code',
     tvRemoteHint: 'TV and phone just need internet, not the same network',
     tvInvalidCode: 'Enter the 6-digit pair code',
+    tvRemoteSteps:
+      '1. Open the /tv page of this site in the TV browser\n2. Enter the 6-digit pair code shown on the TV and tap "Connect TV"\n3. Tap "Push current channel" and the TV starts playing',
     castScan: 'Scan Devices',
     castScanning: 'Scanning...',
     castNoDevices: 'No castable devices found. Make sure the TV/box and this device are on the same network, and port 8899 is allowed by the firewall.',
-    castServerHint: 'Cast server URL (default http://this-device-IP:8899)',
+    castServerHint:
+      'Cast server URL (provided by the local companion service; leave empty if not set up)',
     castDevices: 'Devices Found',
     castRescan: 'Rescan',
     castSystem: 'System Cast (AirPlay / Chromecast)',
     castNoVideo: 'No video available to cast',
     castUnknownDevice: 'Unknown Device',
+    castDlnaTitle: 'DLNA Cast (Advanced)',
+    castDlnaHint:
+      'Requires the local companion service on a PC on the same Wi-Fi: run node server/dlna.js, then enter http://<PC LAN IP>:8899 here. Leave empty if not set up.',
+    castDlnaNotConfigured:
+      'Enter the cast server address first (DLNA needs the local companion service, see below)',
+    castSystemUnsupported:
+      'System cast (AirPlay / Chromecast) is not available inside this app. Use "Phone Remote for TV" below.',
+    castPushed: 'Pushed to TV',
+    castSourceDeadHint:
+      'If the TV stays black, the video source may be dead. Go back to the play page and tap "Switch source" to retry.',
     relay: 'Live Relay',
     relayOn: 'Relay On',
     relayClear: 'Clear Relay',
@@ -330,6 +380,11 @@ export const translations = {
     cast: 'キャスト',
     casting: 'キャスト中...',
     downloadVideo: '動画をダウンロード',
+    downloadSaved: 'ダウンロード完了',
+    downloadShare: '共有 / ファイルに保存',
+    downloadSavedPath: 'ファイルはアプリのディレクトリに保存されました：',
+    downloadSourceDead:
+      '動画ソースのリンクが無効です。再生ページで「ソース切り替え」をタップして他のソースでお試しください',
     m3uImportHint: 'URLまたはファイルからM3Uプレイリストをインポート',    aiNotEnabled:
       'AI機能が有効になっていません。管理パネルまたは環境変数で設定してください',
     liveTitle: 'ライブTV',
@@ -367,15 +422,27 @@ export const translations = {
     tvTapToCopy: 'タップでコードをコピー',
     tvRemoteHint: 'テレビとスマホは同じネットワークでなくてもOK',
     tvInvalidCode: '6 桁のペアリングコードを入力してください',
+    tvRemoteSteps:
+      '1. テレビのブラウザで本サイトの /tv を開く\n2. テレビに表示される6桁のペアリングコードを入力し「テレビに接続」をタップ\n3. 「現在のチャンネルを送信」をタップするとテレビで再生が始まります',
     castScan: 'デバイスをスキャン',
     castScanning: 'スキャン中...',
     castNoDevices: 'キャスト可能なデバイスが見つかりません。テレビ/ボックスとこのデバイスが同じネットワークにあり、ポート8899が許可されていることを確認してください。',
-    castServerHint: 'キャストサーバーURL（デフォルト: http://この端末のIP:8899）',
+    castServerHint: 'キャストサーバーURL（ローカルサービスが提供。未設定の場合は空欄）',
     castDevices: '見つかったデバイス',
     castRescan: '再スキャン',
     castSystem: 'システムキャスト（AirPlay / Chromecast）',
     castNoVideo: 'キャストする動画がありません',
     castUnknownDevice: '不明なデバイス',
+    castDlnaTitle: 'DLNAキャスト（上級者向け）',
+    castDlnaHint:
+      '同じWi-FiのPCでローカルサービスを実行してください：node server/dlna.js を実行し、http://<PCのLAN IP>:8899 をここに入力。未設定の場合は空欄のまま。',
+    castDlnaNotConfigured:
+      'キャストサーバーのアドレスを先に入力してください（DLNAにはローカルサービスが必要です。下記参照）',
+    castSystemUnsupported:
+      'このアプリ内ではシステムキャスト（AirPlay / Chromecast）は利用できません。下の「スマホでテレビを操作」をご利用ください',
+    castPushed: 'テレビに送信しました',
+    castSourceDeadHint:
+      'テレビが真っ暗なままの場合、動画ソースが無効な可能性があります。再生ページに戻り「ソース切り替え」で切り替えてください',
     relay: 'ライブ中継',
     relayOn: '中継中',
     relayClear: '中継をクリア',
@@ -429,6 +496,11 @@ export const translations = {
     cast: 'إرسال',
     casting: 'جارٍ الإرسال...',
     downloadVideo: 'تحميل الفيديو',
+    downloadSaved: 'اكتمل التنزيل',
+    downloadShare: 'مشاركة / حفظ في الملفات',
+    downloadSavedPath: 'تم حفظ الملف في مجلد التطبيق:',
+    downloadSourceDead:
+      'رابط مصدر الفيديو منتهٍ. اضغط «تغيير المصدر» في صفحة التشغيل وحاول بمصدر آخر.',
     m3uImportHint: 'استيراد قوائم M3U من رابط أو ملف',    aiNotEnabled:
       'ميزة AI غير مفعلة. قم بتكوينها في لوحة الإدارة أو متغيرات البيئة',
     liveTitle: 'تلفزيون مباشر',
@@ -465,15 +537,27 @@ export const translations = {
     tvTapToCopy: 'انقر لنسخ الرمز',
     tvRemoteHint: 'يكفي اتصال الإنترنت، لا يشترط نفس الشبكة',
     tvInvalidCode: 'أدخل رمز الاقتران المكوّن من 6 أرقام',
+    tvRemoteSteps:
+      '1. افتح صفحة /tv في متصفح التلفاز\n2. أدخل رمز الاقتران المكوّن من 6 أرقام الظاهر على التلفاز واضغط «اتصال بالتلفاز»\n3. اضغط «إرسال القناة الحالية» وسيبدأ التشغيل على التلفاز',
     castScan: 'مسح الأجهزة',
     castScanning: 'جارٍ المسح...',
     castNoDevices: 'لم يتم العثور على أجهزة إرسال. تأكد من أن التلفزيون وهذا الجهاز على نفس الشبكة وأن المنفذ 8899 مسموح به.',
-    castServerHint: 'عنوان خادم الإرسال (الافتراضي: http://IP-هذا-الجهاز:8899)',
+    castServerHint: 'عنوان خادم الإرسال (توفره الخدمة المرافقة المحلية، اتركه فارغًا إن لم يكن معدًا)',
     castDevices: 'الأجهزة المكتشفة',
     castRescan: 'إعادة المسح',
     castSystem: 'إرسال النظام (AirPlay / Chromecast)',
     castNoVideo: 'لا يوجد فيديو للإرسال',
     castUnknownDevice: 'جهاز غير معروف',
+    castDlnaTitle: 'إرسال DLNA ‏(متقدم)',
+    castDlnaHint:
+      'يتطلب تشغيل الخدمة المرافقة على جهاز كمبيوتر على نفس شبكة Wi-Fi: شغّل node server/dlna.js ثم أدخل http://<عنوان IP المحلي>:8899 هنا. اتركه فارغًا إن لم يكن معدًا.',
+    castDlnaNotConfigured:
+      'أدخل عنوان خادم الإرسال أولًا (يتطلب DLNA الخدمة المرافقة، انظر أدناه)',
+    castSystemUnsupported:
+      'الإرسال عبر النظام (AirPlay / Chromecast) غير متاح داخل هذا التطبيق. استخدم «التحكم بالتلفاز من الهاتف» أدناه.',
+    castPushed: 'تم الإرسال إلى التلفاز',
+    castSourceDeadHint:
+      'إذا بقيت شاشة التلفاز سوداء، فقد يكون رابط مصدر الفيديو منتهيًا. عُد إلى صفحة التشغيل واضغط «تغيير المصدر» ثم حاول مجددًا.',
     relay: 'ترحيل البث',
     relayOn: 'الترحيل نشط',
     relayClear: 'مسح الترحيل',
@@ -527,6 +611,11 @@ export const translations = {
     cast: 'Caster',
     casting: 'Cast en cours...',
     downloadVideo: 'Télécharger la vidéo',
+    downloadSaved: 'Téléchargement terminé',
+    downloadShare: 'Partager / Enregistrer dans Fichiers',
+    downloadSavedPath: 'Fichier enregistré dans le dossier de l’application :',
+    downloadSourceDead:
+      'Le lien de la source vidéo est mort. Touchez « Changer de source » sur la page de lecture et réessayez avec une autre source.',
     m3uImportHint: 'Importer des listes M3U depuis une URL ou un fichier',    aiNotEnabled:
       "La fonction IA n'est pas activée. Configurez-la dans le panneau d'administration ou les variables d'environnement",
     liveTitle: 'TV en direct',
@@ -563,15 +652,28 @@ export const translations = {
     tvTapToCopy: 'Toucher pour copier le code',
     tvRemoteHint: 'TV et téléphone : internet suffit, pas besoin du même réseau',
     tvInvalidCode: 'Saisissez le code de couplage à 6 chiffres',
+    tvRemoteSteps:
+      '1. Ouvrez la page /tv du site dans le navigateur du téléviseur\n2. Saisissez le code de couplage à 6 chiffres affiché sur le téléviseur et touchez « Connecter la TV »\n3. Touchez « Envoyer la chaîne actuelle » et la lecture démarre sur le téléviseur',
     castScan: 'Scanner les appareils',
     castScanning: 'Recherche en cours...',
     castNoDevices: 'Aucun appareil de diffusion trouvé. Assurez-vous que la TV et cet appareil sont sur le même réseau et que le port 8899 est autorisé.',
-    castServerHint: 'URL du serveur de diffusion (par défaut : http://IP-de-cet-appareil:8899)',
+    castServerHint:
+      'URL du serveur de diffusion (fournie par le service compagnon local ; laissez vide si non configuré)',
     castDevices: 'Appareils trouvés',
     castRescan: 'Relancer',
     castSystem: 'Diffusion système (AirPlay / Chromecast)',
     castNoVideo: 'Aucune vidéo à diffuser',
     castUnknownDevice: 'Appareil inconnu',
+    castDlnaTitle: 'Cast DLNA (avancé)',
+    castDlnaHint:
+      'Nécessite le service compagnon local sur un PC du même Wi-Fi : lancez node server/dlna.js, puis saisissez http://<IP locale du PC>:8899 ici. Laissez vide si non configuré.',
+    castDlnaNotConfigured:
+      'Saisissez d’abord l’adresse du serveur de diffusion (DLNA nécessite le service compagnon local, voir ci-dessous)',
+    castSystemUnsupported:
+      'La diffusion système (AirPlay / Chromecast) n’est pas disponible dans cette application. Utilisez « Télécommande via téléphone » ci-dessous.',
+    castPushed: 'Envoyé au téléviseur',
+    castSourceDeadHint:
+      'Si l’écran du téléviseur reste noir, la source vidéo est peut-être morte. Retournez sur la page de lecture et touchez « Changer de source » pour réessayer.',
     relay: 'Relais Live',
     relayOn: 'Relais actif',
     relayClear: 'Effacer le relais',

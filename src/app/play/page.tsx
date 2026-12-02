@@ -4,7 +4,7 @@
 
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
-import { Bot, Heart, Loader2 } from 'lucide-react';
+import { Bot, Check, Heart, Loader2, Share2, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
@@ -31,7 +31,13 @@ import PageLayout from '@/components/PageLayout';
 
 import CastModal from '@/components/CastModal';
 import { getLiveCastProxyUrl, toAbsoluteUrl } from '@/lib/dlna';
-import { downloadDirect, downloadM3u8, isM3u8Url } from '@/lib/download';
+import {
+  downloadDirect,
+  downloadM3u8,
+  isM3u8Url,
+  shareSavedFile,
+  type SavedFile,
+} from '@/lib/download';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 // 扩展 HTMLVideoElement 类型以支持 hls 属性
@@ -63,6 +69,12 @@ function PlayPageClient() {
   // 下载状态
   const [downloading, setDownloading] = useState(false);
   const [downloadTip, setDownloadTip] = useState<string | null>(null);
+  // 下载完成后的文件信息：App 内显示“已保存 + 分享/保存”卡片，
+  // 而不是像以前那样悄悄消失，用户根本不知道下没下下来。
+  const [downloadDone, setDownloadDone] = useState<SavedFile | null>(null);
+  const [downloadShareMsg, setDownloadShareMsg] = useState<string | null>(
+    null,
+  );
   const [castOpen, setCastOpen] = useState(false);
 
   // 跳过片头片尾配置
@@ -1825,24 +1837,50 @@ function PlayPageClient() {
       return;
     }
     const title = `${videoTitle || '视频'}_第${currentEpisodeIndex + 1}集`;
+    setDownloadDone(null);
+    setDownloadShareMsg(null);
 
-    if (isM3u8Url(currentUrl)) {
-      if (downloading) return;
-      setDownloading(true);
-      setDownloadTip('正在下载...');
-      try {
-        await downloadM3u8(currentUrl, title, (done, total) => {
-          setDownloadTip(`正在下载... ${done}/${total}`);
-        });
-        setDownloadTip(null);
-      } catch (err) {
-        setDownloadTip(null);
-        setError(err instanceof Error ? err.message : '下载失败');
-      } finally {
-        setDownloading(false);
-      }
+    // 视频源已失效（403/404）时不要只显示一个干巴巴的 HTTP 状态码：
+    // 明说源死了，并指引用户点「换源」。
+    const mapDownloadError = (err: unknown): string => {
+      const msg = err instanceof Error ? err.message : '下载失败';
+      return /已失效|HTTP 403|HTTP 404/i.test(msg)
+        ? t('downloadSourceDead')
+        : msg;
+    };
+
+    if (downloading) return;
+    setDownloading(true);
+    setDownloadTip('正在下载...');
+    try {
+      const saved = isM3u8Url(currentUrl)
+        ? await downloadM3u8(currentUrl, title, (done, total) => {
+            setDownloadTip(`正在下载... ${done}/${total}`);
+          })
+        : await downloadDirect(currentUrl, title);
+      setDownloadTip(null);
+      // App 内下载完成：显示已保存的文件名 + 分享/保存入口；
+      // 网页端走浏览器下载（saved 为 null），不显示。
+      if (saved) setDownloadDone(saved);
+    } catch (err) {
+      setDownloadTip(null);
+      setError(mapDownloadError(err));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // 把已下载的文件交给系统分享面板（可存到手机“下载/文件”）。
+  // Share 插件未注册时（旧版 APK，还没重编）分享不可用，
+  // 就把确切保存路径展示出来，不让用户干等。
+  const handleShareDownload = async () => {
+    if (!downloadDone) return;
+    const result = await shareSavedFile(downloadDone);
+    if (result === 'shared') {
+      setDownloadShareMsg(null);
+      setDownloadDone(null);
     } else {
-      downloadDirect(currentUrl, title);
+      setDownloadShareMsg(`${t('downloadSavedPath')} ${downloadDone.uri}`);
     }
   };
 
@@ -2096,6 +2134,43 @@ function PlayPageClient() {
           <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex items-center gap-2 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-sm px-4 py-2 shadow-lg'>
             <Loader2 className='w-4 h-4 animate-spin' />
             {downloadTip}
+          </div>
+        )}
+
+        {/* 下载完成：显示已保存的文件名 + 分享/保存入口 */}
+        {downloadDone && (
+          <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex flex-col gap-2 rounded-2xl bg-gray-900/95 dark:bg-gray-700/95 text-white text-sm px-4 py-3 shadow-lg w-[calc(100vw-2rem)] max-w-md'>
+            <div className='flex items-center gap-2'>
+              <Check className='w-4 h-4 text-green-400 flex-shrink-0' />
+              <span className='font-medium flex-shrink-0'>
+                {t('downloadSaved')}
+              </span>
+              <span className='truncate text-gray-300'>
+                {downloadDone.filename}
+              </span>
+              <button
+                onClick={() => {
+                  setDownloadDone(null);
+                  setDownloadShareMsg(null);
+                }}
+                className='ml-auto p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 flex-shrink-0'
+                aria-label={t('cancel')}
+              >
+                <X className='w-4 h-4' />
+              </button>
+            </div>
+            <button
+              onClick={handleShareDownload}
+              className='w-full flex items-center justify-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 transition-colors'
+            >
+              <Share2 className='w-4 h-4' />
+              {t('downloadShare')}
+            </button>
+            {downloadShareMsg && (
+              <p className='text-xs text-gray-300 break-all'>
+                {downloadShareMsg}
+              </p>
+            )}
           </div>
         )}
       </div>

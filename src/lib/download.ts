@@ -4,6 +4,76 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 
 import { isMp4Data, TsToMp4Converter } from './remux';
 
+// App 内下载落盘目录：必须是 Android 11+ 一定能写的目录。
+// Directory.Documents 是公共 Documents 文件夹，Android 11+ 上应用无法用
+// 直接文件 I/O 写入（scoped storage，目标 SDK 36），此前写到这里必然失败，
+// 再回退到网页 <a download> 点击——在 WebView 里什么都不会发生，用户点了
+// 下载却毫无反应。Directory.External 是应用专属外部目录
+//（getExternalFilesDir），任何 Android 版本都可写、无需权限，卸载时随 App 清除。
+export const DOWNLOAD_DIRECTORY = Directory.External;
+
+// 已保存到设备的文件
+export interface SavedFile {
+  filename: string;
+  // Filesystem 内的相对路径
+  path: string;
+  // 可分享/可打开的 URI（file://）
+  uri: string;
+}
+
+// 把已保存的文件交给系统分享面板（可存到手机“下载/文件”、发给其他 App）。
+// 返回 'shared' 表示已调起分享；返回 'path' 表示分享不可用，调用方应直接
+// 把保存路径展示给用户。Share 插件未注册时（用户还没重编 APK）会抛错，
+// 这里兜底到 Web Share API，再不行就返回 'path'，绝不静默失败。
+export async function shareSavedFile(
+  file: SavedFile,
+  blob?: Blob,
+): Promise<'shared' | 'path'> {
+  try {
+    const { Share } = await import('@capacitor/share');
+    const uri = file.uri;
+    if (uri.startsWith('file://')) {
+      await Share.share({
+        title: file.filename,
+        dialogTitle: file.filename,
+        files: [uri],
+      });
+    } else {
+      await Share.share({
+        title: file.filename,
+        dialogTitle: file.filename,
+        url: uri,
+      });
+    }
+    return 'shared';
+  } catch (err) {
+    // 插件未注册（旧版 APK）或分享不可用，走回退
+  }
+  if (blob) {
+    try {
+      const f = new File([blob], file.filename, {
+        type: blob.type || 'video/mp4',
+      });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: file.filename });
+        return 'shared';
+      }
+    } catch (err) {
+      // 用户取消或失败，走路径提示
+    }
+  }
+  return 'path';
+}
+
+// 获取已保存文件的 URI（供分享面板使用）
+async function getSavedFileUri(filename: string): Promise<string> {
+  const { uri } = await Filesystem.getUri({
+    path: filename,
+    directory: DOWNLOAD_DIRECTORY,
+  });
+  return uri;
+}
+
 // 获取原始地址的 Referer（默认用其自身域名，规避防盗链）
 function getReferer(url: string): string {
   try {
@@ -77,34 +147,30 @@ export function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-// 在 App / 网页中把 Blob 保存到本地
-async function saveBlobToDevice(blob: Blob, filename: string): Promise<void> {
+// 在 App / 网页中把 Blob 保存到本地。
+// App 内：写到应用专属外部目录，成功返回文件信息（供分享/展示路径）。
+// 写入失败时直接抛错——绝不再静默回退到网页 <a download> 点击，
+// 那在 WebView 里什么都不会发生，只会让用户以为“点了下载没反应”。
+// 网页端：走浏览器下载，返回 null。
+async function saveBlobToDevice(
+  blob: Blob,
+  filename: string,
+): Promise<SavedFile | null> {
   if (isNativeApp()) {
+    const base64 = await blobToBase64(blob);
     try {
-      // 用官方导入的 Filesystem 插件（此前用未注册的全局 cap.Plugins 对象，
-      // 在新版 Capacitor 下可能根本不存在，保存会静默失败回退）
-      const base64 = await blobToBase64(blob);
       await Filesystem.writeFile({
         path: filename,
         data: base64,
-        directory: Directory.Documents,
+        directory: DOWNLOAD_DIRECTORY,
         recursive: true,
       });
-      // 尝试通过系统分享面板让用户保存/发送（部分系统支持）
-      try {
-        const file = new File([blob], filename, { type: blob.type || 'video/mp4' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: filename });
-          return;
-        }
-      } catch (shareErr) {
-        // 分享取消或失败时文件已保存在 Documents，继续提示路径
-      }
-      console.log(`文件已保存到 App 文档目录: ${filename}`);
-      return;
     } catch (err) {
-      console.error('App 内保存失败，回退到网页下载:', err);
+      console.error('App 内保存失败:', err);
+      throw new Error('保存失败：App 无法写入存储，请检查存储空间后重试');
     }
+    const uri = await getSavedFileUri(filename);
+    return { filename, path: filename, uri };
   }
 
   const objectUrl = URL.createObjectURL(blob);
@@ -115,6 +181,7 @@ async function saveBlobToDevice(blob: Blob, filename: string): Promise<void> {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
+  return null;
 }
 
 // 下载 m3u8 视频：下载完整剧集的所有分片，转封装为 MP4 后保存
@@ -125,7 +192,7 @@ export async function downloadM3u8(
   m3u8Url: string,
   title: string,
   onProgress?: (done: number, total: number) => void,
-): Promise<void> {
+): Promise<SavedFile | null> {
   const referer = getReferer(m3u8Url);
 
   // 1. 服务端解析播放列表，返回可下载的同源分片地址
@@ -231,26 +298,31 @@ export async function downloadM3u8(
   } | null = null;
   // App（Capacitor）内改为流式 appendFile 落盘：此前整集先拼成一个 Blob
   // 再转 Base64（内存里同时躺着原数据 + base64 两份），长剧集必然爆内存失败
+  // 落盘目录必须是 Android 11+ 可写的目录（见 DOWNLOAD_DIRECTORY）。
+  // 初始化失败时 writer 保持 null，后面回退到内存 Blob 方案，绝不静默丢数据。
+  let nativeWriter = false;
   if (isNativeApp()) {
     try {
       await Filesystem.writeFile({
         path: filename,
         data: '',
-        directory: Directory.Documents,
+        directory: DOWNLOAD_DIRECTORY,
         recursive: true,
       });
+      nativeWriter = true;
       writer = {
         write: async (chunk: Uint8Array) => {
           await Filesystem.appendFile({
             path: filename,
             data: bytesToBase64(chunk),
-            directory: Directory.Documents,
+            directory: DOWNLOAD_DIRECTORY,
           });
         },
         close: async () => {},
       };
     } catch (err) {
       writer = null; // 回退到内存 Blob 方案
+      nativeWriter = false;
     }
   }
   if (!writer && typeof w.showSaveFilePicker === 'function') {
@@ -396,20 +468,26 @@ export async function downloadM3u8(
 
   if (writer) {
     await writer.close();
-    return;
+    // App 内流式落盘：文件已在设备上，返回文件信息供展示/分享
+    if (nativeWriter) {
+      const uri = await getSavedFileUri(filename);
+      return { filename, path: filename, uri };
+    }
+    // 浏览器 File System Access：文件已由用户选好位置保存
+    return null;
   }
   const blob = new Blob(memChunks, { type: 'video/mp4' });
   if (blob.size === 0) {
     throw new Error('下载结果为空');
   }
-  await saveBlobToDevice(blob, filename);
+  return saveBlobToDevice(blob, filename);
 }
 
 // 经服务端代理下载单个文件（规避 CORS / 混合内容 / 防盗链）
 export async function downloadFileViaProxy(
   url: string,
   title: string,
-): Promise<void> {
+): Promise<SavedFile | null> {
   const referer = getReferer(url);
   const response = await fetchWithRetry(
     getDownloadProxyUrl(url, referer, 'raw'),
@@ -418,45 +496,43 @@ export async function downloadFileViaProxy(
   const buffer = await response.arrayBuffer();
   const blob = new Blob([buffer], { type: contentType || 'video/mp4' });
   const ext = /mpegurl|apple/i.test(contentType) ? 'm3u8' : 'ts';
-  await saveBlobToDevice(blob, `${title}.${ext}`);
+  return saveBlobToDevice(blob, `${title}.${ext}`);
 }
 
 // 普通视频直接下载（浏览器导航下载，不受 CORS 限制）
-export async function downloadDirect(url: string, title: string): Promise<void> {
+export async function downloadDirect(
+  url: string,
+  title: string,
+): Promise<SavedFile | null> {
   const isMixed =
     typeof location !== 'undefined' &&
     location.protocol === 'https:' &&
     url.startsWith('http://');
 
   if (isNativeApp()) {
-    // App 内（已开启 cleartext）：优先 fetch 直连保存；CORS 受限时交给系统下载管理器（不依赖 CORS）
+    // App 内（已开启 cleartext）：优先 fetch 直连保存。
+    // 直连失败/源已失效时直接抛错，让界面明说原因并指引换源——
+    // 绝不再回退到 <a download> 点击，那在 WebView 里什么都不会发生。
+    let response: Response;
     try {
-      const response = await fetch(url);
-      if (response.ok) {
-        const buffer = await response.arrayBuffer();
-        const contentType = response.headers.get('content-type') || '';
-        const blob = new Blob([buffer], { type: contentType || 'video/mp4' });
-        await saveBlobToDevice(blob, title);
-        return;
-      }
+      response = await fetch(url);
     } catch (err) {
-      // 直连失败，继续回退
+      throw new Error('下载失败：无法连接视频源，请检查网络或切换视频源');
     }
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = title;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    return;
+    if (!response.ok) {
+      throw new Error(
+        `视频源链接已失效（HTTP ${response.status}），请切换视频源后重试`,
+      );
+    }
+    const buffer = await response.arrayBuffer();
+    const contentType = response.headers.get('content-type') || '';
+    const blob = new Blob([buffer], { type: contentType || 'video/mp4' });
+    return saveBlobToDevice(blob, title);
   }
 
   // 混合内容（https 页面加载 http 资源）时走服务端代理
   if (isMixed) {
-    await downloadFileViaProxy(url, title);
-    return;
+    return downloadFileViaProxy(url, title);
   }
   const a = document.createElement('a');
   a.href = url;
@@ -466,6 +542,7 @@ export async function downloadDirect(url: string, title: string): Promise<void> 
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+  return null;
 }
 
 export function isM3u8Url(url: string): boolean {
