@@ -2,6 +2,8 @@
 
 import { createContext, ReactNode, useContext } from 'react';
 
+import { useLanguage } from '@/contexts/LanguageContext';
+
 const SiteContext = createContext<{ siteName: string; announcement?: string }>({
   // 默认值
   siteName: 'MoonTV',
@@ -20,8 +22,11 @@ export function SiteProvider({
   siteName: string;
   announcement?: string;
 }) {
+  const { t } = useLanguage();
   return (
-    <SiteContext.Provider value={{ siteName, announcement }}>
+    <SiteContext.Provider
+      value={{ siteName, announcement: announcement || t('siteDisclaimer') }}
+    >
       {children}
     </SiteContext.Provider>
   );

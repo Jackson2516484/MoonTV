@@ -161,12 +161,16 @@ div[data-media-provider] video {
   background-color: #000 !important; /* 其余区域填充为黑色 */
 }
 
-/* 隐藏移动端竖屏时的 pip 按钮 */
-@media (max-width: 768px) {
-  .art-control-pip {
-    display: none !important;
-  }
+/* 隐藏 ArtPlayer 自带的画中画按钮：播放页控制栏已加了自定义画中画按钮
+   （index 18，跟投屏/下载/后台播放/定时关闭排在一起），自带的在右侧，
+   两个并存会重复。自定义按钮直接调 video.requestPictureInPicture()，
+   失败时有 toast 提示；不要把这个规则删掉，否则会出现两个画中画按钮。 */
+.art-control-pip {
+  display: none !important;
+}
 
+/* 隐藏移动端竖屏时的网页全屏与音量按钮 */
+@media (max-width: 768px) {
   .art-control-fullscreenWeb {
     display: none !important;
   }

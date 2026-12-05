@@ -7,8 +7,10 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { checkForUpdates, CURRENT_VERSION, UpdateStatus } from '@/lib/version';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function VersionDisplay({ className }: { className?: string }) {
+  const { t } = useLanguage();
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
   const [isChecking, setIsChecking] = useState(true);
   const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
@@ -50,13 +52,13 @@ export function VersionDisplay({ className }: { className?: string }) {
             {updateStatus === UpdateStatus.HAS_UPDATE && (
               <>
                 <AlertCircle className='w-3.5 h-3.5' />
-                <span className='font-semibold text-xs'>有新版本</span>
+                <span className='font-semibold text-xs'>{t('newUpdateAvailable')}</span>
               </>
             )}
             {updateStatus === UpdateStatus.NO_UPDATE && (
               <>
                 <CheckCircle className='w-3.5 h-3.5' />
-                <span className='font-semibold text-xs'>已是最新</span>
+                <span className='font-semibold text-xs'>{t('alreadyLatest')}</span>
               </>
             )}
           </div>
@@ -87,11 +89,11 @@ export function VersionDisplay({ className }: { className?: string }) {
                   <Heart className='w-5 h-5' />
                 </span>
                 <h3 className='flex-1 text-lg font-bold text-gray-900 dark:text-white'>
-                  感谢支持！
+                  {t('thanksForSupport')}
                 </h3>
                 <button
                   onClick={() => setIsDonateModalOpen(false)}
-                  aria-label='关闭'
+                  aria-label={t('close')}
                   className='glass-icon-btn liquid-glass'
                 >
                   <X className='w-5 h-5 text-gray-500 dark:text-gray-300' />
@@ -111,7 +113,7 @@ export function VersionDisplay({ className }: { className?: string }) {
                       />
                     </div>
                     <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                      微信支付
+                      {t('wechatPay')}
                     </p>
                   </div>
                   <div className='flex flex-col items-center gap-2.5 flex-1 min-w-0 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] p-4'>
@@ -124,12 +126,12 @@ export function VersionDisplay({ className }: { className?: string }) {
                       />
                     </div>
                     <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-                      支付宝
+                      {t('alipay')}
                     </p>
                   </div>
                 </div>
                 <p className='text-center text-xs text-gray-400 dark:text-gray-500'>
-                  点击空白处关闭
+                  {t('clickOutsideToClose')}
                 </p>
               </div>
             </div>

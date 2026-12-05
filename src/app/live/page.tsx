@@ -368,7 +368,7 @@ function LivePageClient() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || '加载频道失败');
+        throw new Error(data.error || t('liveLoadChannelsFailed'));
       }
 
       const nextChannels: LiveChannel[] = Array.isArray(data.channels)
@@ -395,7 +395,7 @@ function LivePageClient() {
         if (found) handleChannelSelect(found);
       }
     } catch (err) {
-      setChannelError(err instanceof Error ? err.message : '加载频道失败');
+      setChannelError(err instanceof Error ? err.message : t('liveLoadChannelsFailed'));
     } finally {
       setChannelLoading(false);
     }
@@ -1181,7 +1181,7 @@ function LivePageClient() {
         await rec.stop();
         setPlayTip(t('liveSaved'));
       } catch (err) {
-        setPlayError(err instanceof Error ? err.message : '保存失败');
+        setPlayError(err instanceof Error ? err.message : t('liveSaveFailed'));
       } finally {
         setDownloading(false);
         window.setTimeout(() => setPlayTip(null), 4000);
@@ -1194,7 +1194,7 @@ function LivePageClient() {
     setPlayError(null);
     setPlayTip(t('downloadingLive'));
     try {
-      const title = ch.name.replace(/[\\/:*?"<>|]/g, '_').trim() || '直播';
+      const title = ch.name.replace(/[\\/:*?"<>|]/g, '_').trim() || t('live');
       if (isM3u8Url(ch.url)) {
         const video = artPlayerRef.current?.video as HTMLVideoElement | undefined;
         const canRecord =
@@ -1230,7 +1230,7 @@ function LivePageClient() {
     } catch (err) {
       recordingRef.current = null;
       setDownloading(false);
-      setPlayError(err instanceof Error ? err.message : '下载失败');
+      setPlayError(err instanceof Error ? err.message : t('liveDownloadFailed'));
       window.setTimeout(() => setPlayTip(null), 4000);
     }
   };
@@ -1247,7 +1247,7 @@ function LivePageClient() {
   // 通过 URL 导入
   const handleImportByUrl = async () => {
     if (!newSourceName.trim() || !newSourceUrl.trim()) {
-      setImportError('请输入名称和地址');
+      setImportError(t('liveImportNeedNameUrl'));
       return;
     }
     setImporting(true);
@@ -1263,7 +1263,7 @@ function LivePageClient() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || '导入失败');
+        throw new Error(data.error || t('liveImportFailed'));
       }
 
       const source: LiveSource = {
@@ -1281,7 +1281,7 @@ function LivePageClient() {
       setNewSourceName('');
       setNewSourceUrl('');
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : '导入失败');
+      setImportError(err instanceof Error ? err.message : t('liveImportFailed'));
     } finally {
       setImporting(false);
     }
@@ -1297,12 +1297,12 @@ function LivePageClient() {
         const sourceKey = `custom-${Date.now()}`;
         const result = parseLiveContent(sourceKey, content);
         if (result.channels.length === 0) {
-          setImportError('文件中没有解析到频道');
+          setImportError(t('liveImportNoChannels'));
           return;
         }
         const source: LiveSource = {
           key: sourceKey,
-          name: file.name.replace(/\.(m3u|m3u8|txt)$/i, '') || '文件导入',
+          name: file.name.replace(/\.(m3u|m3u8|txt)$/i, '') || t('addByFile'),
           url: '',
           from: 'custom',
           channelNumber: result.channels.length,
@@ -1317,10 +1317,10 @@ function LivePageClient() {
         setShowAddForm(false);
         setImportError(null);
       } catch (err) {
-        setImportError('文件解析失败');
+        setImportError(t('liveImportParseFailed'));
       }
     };
-    reader.onerror = () => setImportError('文件读取失败');
+    reader.onerror = () => setImportError(t('liveImportReadFailed'));
     reader.readAsText(file);
   };
 
@@ -1535,7 +1535,7 @@ function LivePageClient() {
                       onClick={() => handleChannelSelect(currentChannel)}
                       className='px-2 py-1 bg-white/20 rounded hover:bg-white/30 transition-colors'
                     >
-                      重试
+                      {t('retry')}
                     </button>
                   )}
                 </div>
@@ -1669,7 +1669,7 @@ function LivePageClient() {
                       : 'text-gray-600 dark:text-gray-400'
                   }`}
                 >
-                  {group}
+                  {group === '全部' ? t('all') : group}
                 </button>
               ))}
             </div>

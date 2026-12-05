@@ -2,6 +2,8 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+import { useLanguage } from '@/contexts/LanguageContext';
+
 interface GlassPaginationProps {
   /** 当前页（0 开始），与豆瓣页 / 选集分页保持一致 */
   currentPage: number;
@@ -36,20 +38,22 @@ export default function GlassPagination({
   pageSize = 25,
   onNext,
   onPrev,
-  nextLabel = '加载更多',
+  nextLabel,
   maxPages,
   reachedLimit = false,
 }: GlassPaginationProps) {
+  const { t } = useLanguage();
+  const resolvedNextLabel = nextLabel ?? t('loadMore');
   const pageNo = currentPage + 1;
   return (
     <div className='flex flex-col items-center gap-3 py-6'>
       <p className='text-xs text-gray-500 dark:text-gray-400' aria-live='polite'>
-        第 {pageNo} 页
-        {typeof totalLoaded === 'number' ? ` · 已加载 ${totalLoaded} 条` : ''}
+        {t('pageNumber').replace('{page}', String(pageNo))}
+        {typeof totalLoaded === 'number' ? ` · ${t('loadedCount').replace('{count}', String(totalLoaded))}` : ''}
         {reachedLimit && maxPages
-          ? ` · 已到 ${maxPages} 页上限`
+          ? ` · ${t('pageLimitReached').replace('{max}', String(maxPages))}`
           : !hasMore && totalLoaded
-            ? ' · 已加载全部'
+            ? ` · ${t('loadedAll')}`
             : ''}
       </p>
       <div className='glass-tabs liquid-glass flex items-center gap-1'>
@@ -57,11 +61,11 @@ export default function GlassPagination({
           type='button'
           onClick={onPrev}
           disabled={currentPage === 0 || loading}
-          aria-label='上一页'
+          aria-label={t('prevPage')}
           className='glass-page-chip flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none'
         >
           <ChevronLeft className='h-4 w-4' />
-          上一页
+          {t('prevPage')}
         </button>
         <span
           aria-current='page'
@@ -75,24 +79,27 @@ export default function GlassPagination({
           disabled={!hasMore || loading}
           aria-label={
             reachedLimit && maxPages
-              ? `已到 ${maxPages} 页上限`
+              ? t('pageLimitReached').replace('{max}', String(maxPages))
               : hasMore
-                ? nextLabel
-                : '已加载全部'
+                ? resolvedNextLabel
+                : t('loadedAll')
           }
           className='glass-page-chip flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none'
         >
-          {loading ? '加载中…' : reachedLimit && maxPages ? `已到 ${maxPages} 页上限` : nextLabel}
+          {loading ? t('loading') : reachedLimit && maxPages ? t('pageLimitReached').replace('{max}', String(maxPages)) : resolvedNextLabel}
           <ChevronRight className='h-4 w-4' />
         </button>
       </div>
       {pageSize > 0 && (
         <p className='text-[11px] text-gray-400 dark:text-gray-500'>
           {reachedLimit && maxPages
-            ? `每页 ${pageSize} 条 · 最多加载 ${maxPages} 页，共 ${maxPages * pageSize} 条`
+            ? t('perPageLimitInfo')
+                .replace('{pageSize}', String(pageSize))
+                .replace('{maxPages}', String(maxPages))
+                .replace('{total}', String(maxPages * pageSize))
             : hasMore
-              ? `每页 ${pageSize} 条 · 下滑自动加载，也可点“下一页”`
-              : `每页 ${pageSize} 条`}
+              ? t('perPageAutoLoad').replace('{pageSize}', String(pageSize))
+              : t('perPageCount').replace('{pageSize}', String(pageSize))}
         </p>
       )}
     </div>

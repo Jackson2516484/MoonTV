@@ -6,7 +6,10 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
+import { useLanguage } from '@/contexts/LanguageContext';
+
 export function ThemeToggle() {
+  const { t } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const { setTheme, resolvedTheme } = useTheme();
 
@@ -50,7 +53,7 @@ export function ThemeToggle() {
     <button
       onClick={toggleTheme}
       className='glass-icon-btn liquid-glass text-gray-600 dark:text-gray-300'
-      aria-label='Toggle theme'
+      aria-label={t('toggleTheme')}
     >
       {resolvedTheme === 'dark' ? (
         <Sun className='w-full h-full' />

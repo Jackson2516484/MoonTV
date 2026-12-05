@@ -40,6 +40,10 @@ import {
   type SavedFile,
 } from '@/lib/download';
 import { useLanguage } from '@/contexts/LanguageContext';
+import {
+  ARTPLAYER_I18N,
+  ARTPLAYER_LANG_MAP,
+} from '@/lib/artplayer-i18n';
 
 // 扩展 HTMLVideoElement 类型以支持 hls 属性
 declare global {
@@ -55,18 +59,25 @@ const BG_PLAY_ICON_ON =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 const SLEEP_TIMER_ICON =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+// 画中画：控制栏图标（art-icon 风格 inline SVG），开启时描边变绿
+const PIP_ICON_OFF =
+  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor"/></svg></i>';
+const PIP_ICON_ON =
+  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#22c55e" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="#22c55e"/></svg></i>';
 
 function PlayPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // ----------------------------------------------------------------------------- 
   // 状态变量（State）
   // ----------------------------------------------------------------------------- 
   const [loading, setLoading] = useState(true);
   const [loadingStage, setLoadingStage] = useState<'searching' | 'preferring' | 'fetching' | 'ready'>('searching');
-  const [loadingMessage, setLoadingMessage] = useState('正在搜索播放源...');
+  const [loadingMessage, setLoadingMessage] = useState(
+    t('playerSearchingSources')
+  );
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<SearchResult | null>(null);
 
@@ -122,6 +133,15 @@ function PlayPageClient() {
   // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
   const sleepControlElRef = useRef<HTMLElement | null>(null);
+  const pipControlElRef = useRef<HTMLElement | null>(null);
+  // 画中画：是否正处于画中画（悬浮窗）状态 + 失败/不支持时的提示
+  const [pipActive, setPipActive] = useState(false);
+  const pipActiveRef = useRef(false);
+  const [pipTip, setPipTip] = useState<string | null>(null);
+  // 自定义控制栏按钮的 DOM（下一集 / 投屏 / 下载，供语言切换时实时改 tooltip）
+  const nextEpisodeControlElRef = useRef<HTMLElement | null>(null);
+  const castControlElRef = useRef<HTMLElement | null>(null);
+  const downloadControlElRef = useRef<HTMLElement | null>(null);
 
   // 跳过片头片尾配置
   const [skipConfig, setSkipConfig] = useState({
@@ -537,7 +557,7 @@ function PlayPageClient() {
         await deleteSkipConfig(currentSourceRef.current, currentIdRef.current);
         artPlayerRef.current.setting.update({
           name: '跳过片头片尾',
-          html: '跳过片头片尾',
+          html: t('playerSkipIntroOutro'),
           switch: skipConfigRef.current.enable,
           onSwitch: function (item: any) {
             const newConfig = {
@@ -550,11 +570,11 @@ function PlayPageClient() {
         });
         artPlayerRef.current.setting.update({
           name: '设置片头',
-          html: '设置片头',
+          html: t('playerSetIntro'),
           icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="12" r="2" fill="#ffffff"/><path d="M9 12L17 12" stroke="#ffffff" stroke-width="2"/><path d="M17 6L17 18" stroke="#ffffff" stroke-width="2"/></svg>',
           tooltip:
             skipConfigRef.current.intro_time === 0
-              ? '设置片头时间'
+              ? t('playerSetIntroTime')
               : `${formatTime(skipConfigRef.current.intro_time)}`,
           onClick: function () {
             const currentTime = artPlayerRef.current?.currentTime || 0;
@@ -570,11 +590,11 @@ function PlayPageClient() {
         });
         artPlayerRef.current.setting.update({
           name: '设置片尾',
-          html: '设置片尾',
+          html: t('playerSetOutro'),
           icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 6L7 18" stroke="#ffffff" stroke-width="2"/><path d="M7 12L15 12" stroke="#ffffff" stroke-width="2"/><circle cx="19" cy="12" r="2" fill="#ffffff"/></svg>',
           tooltip:
             skipConfigRef.current.outro_time >= 0
-              ? '设置片尾时间'
+              ? t('playerSetOutroTime')
               : `-${formatTime(-skipConfigRef.current.outro_time)}`,
           onClick: function () {
             const outroTime =
@@ -671,7 +691,7 @@ function PlayPageClient() {
           `/api/detail?source=${source}&id=${id}`
         );
         if (!detailResponse.ok) {
-          throw new Error('获取视频详情失败');
+          throw new Error(t('playerFetchDetailFailed'));
         }
         const detailData = (await detailResponse.json()) as SearchResult;
         setAvailableSources([detailData]);
@@ -690,7 +710,7 @@ function PlayPageClient() {
           `/api/search?q=${encodeURIComponent(query.trim())}`
         );
         if (!response.ok) {
-          throw new Error('搜索失败');
+          throw new Error(t('playerSearchFailed'));
         }
         const data = await response.json();
 
@@ -712,7 +732,9 @@ function PlayPageClient() {
         setAvailableSources(results);
         return results;
       } catch (err) {
-        setSourceSearchError(err instanceof Error ? err.message : '搜索失败');
+        setSourceSearchError(
+          err instanceof Error ? err.message : t('playerSearchFailed')
+        );
         setAvailableSources([]);
         return [];
       } finally {
@@ -722,7 +744,7 @@ function PlayPageClient() {
 
     const initAll = async () => {
       if (!currentSource && !currentId && !videoTitle && !searchTitle) {
-        setError('缺少必要参数');
+        setError(t('playerMissingParams'));
         setLoading(false);
         return;
       }
@@ -730,8 +752,8 @@ function PlayPageClient() {
       setLoadingStage(currentSource && currentId ? 'fetching' : 'searching');
       setLoadingMessage(
         currentSource && currentId
-          ? '🎬 正在获取视频详情...'
-          : '🔍 正在搜索播放源...'
+          ? t('playerFetchingDetail')
+          : t('playerSearchingSourcesIcon')
       );
 
       let sourcesInfo = await fetchSourcesData(searchTitle || videoTitle);
@@ -745,7 +767,7 @@ function PlayPageClient() {
         sourcesInfo = await fetchSourceDetail(currentSource, currentId);
       }
       if (sourcesInfo.length === 0) {
-        setError('未找到匹配结果');
+        setError(t('playerNoResults'));
         setLoading(false);
         return;
       }
@@ -759,7 +781,7 @@ function PlayPageClient() {
         if (target) {
           detailData = target;
         } else {
-          setError('未找到匹配结果');
+          setError(t('playerNoResults'));
           setLoading(false);
           return;
         }
@@ -771,7 +793,7 @@ function PlayPageClient() {
         optimizationEnabled
       ) {
         setLoadingStage('preferring');
-        setLoadingMessage('⚡ 正在优选最佳播放源...');
+        setLoadingMessage(t('playerPreferringSource'));
 
         detailData = await preferBestSource(sourcesInfo);
       }
@@ -798,7 +820,7 @@ function PlayPageClient() {
       window.history.replaceState({}, '', newUrl.toString());
 
       setLoadingStage('ready');
-      setLoadingMessage('✨ 准备就绪，即将开始播放...');
+      setLoadingMessage(t('playerReadyToPlay'));
 
       // 短暂延迟让用户看到完成状态
       setTimeout(() => {
@@ -904,7 +926,7 @@ function PlayPageClient() {
         (source) => source.source === newSource && source.id === newId
       );
       if (!newDetail) {
-        setError('未找到匹配结果');
+        setError(t('playerNoResults'));
         return;
       }
 
@@ -943,7 +965,7 @@ function PlayPageClient() {
     } catch (err) {
       // 隐藏换源加载状态
       setIsVideoLoading(false);
-      setError(err instanceof Error ? err.message : '换源失败');
+      setError(err instanceof Error ? err.message : t('playerSwitchSourceFailed'));
     }
   };
 
@@ -1044,9 +1066,10 @@ function PlayPageClient() {
       if (artPlayerRef.current && artPlayerRef.current.volume < 1) {
         artPlayerRef.current.volume =
           Math.round((artPlayerRef.current.volume + 0.1) * 10) / 10;
-        artPlayerRef.current.notice.show = `音量: ${Math.round(
-          artPlayerRef.current.volume * 100
-        )}`;
+        artPlayerRef.current.notice.show = t('playerVolume').replace(
+          '{value}',
+          String(Math.round(artPlayerRef.current.volume * 100))
+        );
         e.preventDefault();
       }
     }
@@ -1056,9 +1079,10 @@ function PlayPageClient() {
       if (artPlayerRef.current && artPlayerRef.current.volume > 0) {
         artPlayerRef.current.volume =
           Math.round((artPlayerRef.current.volume - 0.1) * 10) / 10;
-        artPlayerRef.current.notice.show = `音量: ${Math.round(
-          artPlayerRef.current.volume * 100
-        )}`;
+        artPlayerRef.current.notice.show = t('playerVolume').replace(
+          '{value}',
+          String(Math.round(artPlayerRef.current.volume * 100))
+        );
         e.preventDefault();
       }
     }
@@ -1273,12 +1297,17 @@ function PlayPageClient() {
       currentEpisodeIndex >= detail.episodes.length ||
       currentEpisodeIndex < 0
     ) {
-      setError(`选集索引无效，当前共 ${totalEpisodes} 集`);
+      setError(
+        t('playerInvalidEpisodeIndex').replace(
+          '{total}',
+          String(totalEpisodes)
+        )
+      );
       return;
     }
 
     if (!videoUrl) {
-      setError('视频地址无效');
+      setError(t('playerInvalidVideoUrl'));
       return;
     }
     console.log(videoUrl);
@@ -1291,9 +1320,9 @@ function PlayPageClient() {
     // 非WebKit浏览器且播放器已存在，使用switch方法切换
     if (!isWebkit && artPlayerRef.current) {
       artPlayerRef.current.switch = videoUrl;
-      artPlayerRef.current.title = `${videoTitle} - 第${
-        currentEpisodeIndex + 1
-      }集`;
+      artPlayerRef.current.title = `${videoTitle} - ${t(
+        'episodeLabel'
+      ).replace('{n}', String(currentEpisodeIndex + 1))}`;
       artPlayerRef.current.poster = videoCover;
       if (artPlayerRef.current?.video) {
         ensureVideoSource(
@@ -1345,7 +1374,9 @@ function PlayPageClient() {
         autoPlayback: false,
         airplay: true,
         theme: '#22c55e',
-        lang: 'zh-cn',
+        lang: ARTPLAYER_LANG_MAP[language],
+        // ArtPlayer 内置控件（播放/暂停、音量、全屏等）的语言字典
+        i18n: ARTPLAYER_I18N,
         hotkey: false,
         fastForward: true,
         autoOrientation: true,
@@ -1431,9 +1462,10 @@ function PlayPageClient() {
         },
         settings: [
           {
-            html: '去广告',
+            name: 'block-ad',
+            html: t('playerBlockAd'),
             icon: '<text x="50%" y="50%" font-size="20" font-weight="bold" text-anchor="middle" dominant-baseline="middle" fill="#ffffff">AD</text>',
-            tooltip: blockAdEnabled ? '已开启' : '已关闭',
+            tooltip: blockAdEnabled ? t('playerEnabled') : t('playerDisabled'),
             onClick() {
               const newVal = !blockAdEnabled;
               try {
@@ -1453,12 +1485,12 @@ function PlayPageClient() {
               } catch (_) {
                 // ignore
               }
-              return newVal ? '当前开启' : '当前关闭';
+              return newVal ? t('playerNowEnabled') : t('playerNowDisabled');
             },
           },
           {
             name: '跳过片头片尾',
-            html: '跳过片头片尾',
+            html: t('playerSkipIntroOutro'),
             switch: skipConfigRef.current.enable,
             onSwitch: function (item) {
               const newConfig = {
@@ -1470,7 +1502,8 @@ function PlayPageClient() {
             },
           },
           {
-            html: '删除跳过配置',
+            name: 'delete-skip-config',
+            html: t('playerDeleteSkipConfig'),
             onClick: function () {
               handleSkipConfigChange({
                 enable: false,
@@ -1482,11 +1515,11 @@ function PlayPageClient() {
           },
           {
             name: '设置片头',
-            html: '设置片头',
+            html: t('playerSetIntro'),
             icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="12" r="2" fill="#ffffff"/><path d="M9 12L17 12" stroke="#ffffff" stroke-width="2"/><path d="M17 6L17 18" stroke="#ffffff" stroke-width="2"/></svg>',
             tooltip:
               skipConfigRef.current.intro_time === 0
-                ? '设置片头时间'
+                ? t('playerSetIntroTime')
                 : `${formatTime(skipConfigRef.current.intro_time)}`,
             onClick: function () {
               const currentTime = artPlayerRef.current?.currentTime || 0;
@@ -1502,11 +1535,11 @@ function PlayPageClient() {
           },
           {
             name: '设置片尾',
-            html: '设置片尾',
+            html: t('playerSetOutro'),
             icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 6L7 18" stroke="#ffffff" stroke-width="2"/><path d="M7 12L15 12" stroke="#ffffff" stroke-width="2"/><circle cx="19" cy="12" r="2" fill="#ffffff"/></svg>',
             tooltip:
               skipConfigRef.current.outro_time >= 0
-                ? '设置片尾时间'
+                ? t('playerSetOutroTime')
                 : `-${formatTime(-skipConfigRef.current.outro_time)}`,
             onClick: function () {
               const outroTime =
@@ -1531,7 +1564,11 @@ function PlayPageClient() {
             position: 'left',
             index: 13,
             html: '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" fill="currentColor"/></svg></i>',
-            tooltip: '播放下一集',
+            tooltip: t('playerNextEpisode'),
+            mounted: (el: HTMLElement) => {
+              nextEpisodeControlElRef.current = el;
+              syncPlayerControlTooltips();
+            },
             click: function () {
               handleNextEpisode();
             },
@@ -1540,7 +1577,11 @@ function PlayPageClient() {
             position: 'left',
             index: 14,
             html: '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="2" cy="20" r="1" fill="currentColor"/></svg></i>',
-            tooltip: '投屏',
+            tooltip: t('cast'),
+            mounted: (el: HTMLElement) => {
+              castControlElRef.current = el;
+              syncPlayerControlTooltips();
+            },
             click: function () {
               handleCast();
             },
@@ -1549,7 +1590,11 @@ function PlayPageClient() {
             position: 'left',
             index: 15,
             html: '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>',
-            tooltip: '下载视频',
+            tooltip: t('downloadVideo'),
+            mounted: (el: HTMLElement) => {
+              downloadControlElRef.current = el;
+              syncPlayerControlTooltips();
+            },
             click: function () {
               handleDownload();
             },
@@ -1580,6 +1625,19 @@ function PlayPageClient() {
               setSleepTimerOpen(true);
             },
           },
+          {
+            position: 'left',
+            index: 18,
+            html: PIP_ICON_OFF,
+            tooltip: t('pip'),
+            mounted: (el: HTMLElement) => {
+              pipControlElRef.current = el;
+              syncPipControl();
+            },
+            click: function () {
+              togglePip();
+            },
+          },
         ],
       });
 
@@ -1593,6 +1651,15 @@ function PlayPageClient() {
       });
       artPlayerRef.current.on('video:ratechange', () => {
         lastPlaybackRateRef.current = artPlayerRef.current.playbackRate;
+      });
+
+      // 画中画状态变化（进/出悬浮窗，包括点悬浮窗自带的关闭按钮）：
+      // 同步按钮图标与 tooltip。ArtPlayer 自己在 video 的
+      // enterpictureinpicture / leavepictureinpicture 上转发出 pip 事件，
+      // 所以直接调 video.requestPictureInPicture() 也会触发这里。
+      artPlayerRef.current.on('pip', (active: boolean) => {
+        pipActiveRef.current = !!active;
+        setPipActive(!!active);
       });
 
       // 监听视频可播放事件，这时恢复播放进度更可靠
@@ -1678,9 +1745,10 @@ function PlayPageClient() {
           currentTime < skipConfigRef.current.intro_time
         ) {
           artPlayerRef.current.currentTime = skipConfigRef.current.intro_time;
-          artPlayerRef.current.notice.show = `已跳过片头 (${formatTime(
-            skipConfigRef.current.intro_time
-          )})`;
+          artPlayerRef.current.notice.show = t('playerSkippedIntro').replace(
+            '{time}',
+            formatTime(skipConfigRef.current.intro_time)
+          );
         }
 
         // 跳过片尾
@@ -1698,9 +1766,10 @@ function PlayPageClient() {
           } else {
             artPlayerRef.current.pause();
           }
-          artPlayerRef.current.notice.show = `已跳过片尾 (${formatTime(
-            skipConfigRef.current.outro_time
-          )})`;
+          artPlayerRef.current.notice.show = t('playerSkippedOutro').replace(
+            '{time}',
+            formatTime(skipConfigRef.current.outro_time)
+          );
         }
       });
 
@@ -1776,7 +1845,7 @@ function PlayPageClient() {
       }
     } catch (err) {
       console.error('创建播放器失败:', err);
-      setError('播放器初始化失败');
+      setError(t('playerCreateFailed'));
     }
   }, [Artplayer, Hls, videoUrl, loading, blockAdEnabled]);
 
@@ -1911,7 +1980,7 @@ function PlayPageClient() {
             {/* 错误信息 */}
             <div className='space-y-4 mb-8'>
               <h2 className='text-2xl font-bold text-gray-800 dark:text-gray-200'>
-                哎呀，出现了一些问题
+                {t('playerErrorTitle')}
               </h2>
               <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4'>
                 <p className='text-red-600 dark:text-red-400 font-medium'>
@@ -1919,7 +1988,7 @@ function PlayPageClient() {
                 </p>
               </div>
               <p className='text-sm text-gray-500 dark:text-gray-400'>
-                请检查网络连接或尝试刷新页面
+                {t('playerErrorHint')}
               </p>
             </div>
 
@@ -1933,14 +2002,14 @@ function PlayPageClient() {
                 }
                 className='w-full px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-medium hover:from-green-600 hover:to-emerald-700 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl'
               >
-                {videoTitle ? '🔍 返回搜索' : '← 返回上页'}
+                {videoTitle ? t('playerBackToSearch') : t('playerBack')}
               </button>
 
               <button
                 onClick={() => window.location.reload()}
                 className='w-full px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200'
               >
-                🔄 重新尝试
+                {t('playerRetry')}
               </button>
             </div>
           </div>
@@ -1969,7 +2038,10 @@ function PlayPageClient() {
     const proxied = getLiveCastProxyUrl(currentUrl);
     return {
       url: toAbsoluteUrl(proxied),
-      title: `${videoTitle || '视频'}_第${currentEpisodeIndex + 1}集`,
+      title: `${videoTitle || t('playerVideo')}_${t('episodeLabel').replace(
+        '{n}',
+        String(currentEpisodeIndex + 1)
+      )}`,
       kind: isM3u8Url(currentUrl) ? 'm3u8' : 'ts',
     };
   };
@@ -1984,17 +2056,19 @@ function PlayPageClient() {
     const currentUrl =
       (rawSrc && /^https?:/i.test(rawSrc) ? rawSrc : '') || videoUrl;
     if (!currentUrl) {
-      setError('暂无可用下载地址');
+      setError(t('playerNoDownloadUrl'));
       return;
     }
-    const title = `${videoTitle || '视频'}_第${currentEpisodeIndex + 1}集`;
+    const title = `${videoTitle || t('playerVideo')}_${t(
+      'episodeLabel'
+    ).replace('{n}', String(currentEpisodeIndex + 1))}`;
     setDownloadDone(null);
     setDownloadShareMsg(null);
 
     // 视频源已失效（403/404）时不要只显示一个干巴巴的 HTTP 状态码：
     // 明说源死了，并指引用户点「换源」。
     const mapDownloadError = (err: unknown): string => {
-      const msg = err instanceof Error ? err.message : '下载失败';
+      const msg = err instanceof Error ? err.message : t('playerDownloadFailed');
       return /已失效|HTTP 403|HTTP 404/i.test(msg)
         ? t('downloadSourceDead')
         : msg;
@@ -2002,11 +2076,15 @@ function PlayPageClient() {
 
     if (downloading) return;
     setDownloading(true);
-    setDownloadTip('正在下载...');
+    setDownloadTip(t('playerDownloading'));
     try {
       const saved = isM3u8Url(currentUrl)
         ? await downloadM3u8(currentUrl, title, (done, total) => {
-            setDownloadTip(`正在下载... ${done}/${total}`);
+            setDownloadTip(
+              t('playerDownloadingProgress')
+                .replace('{done}', String(done))
+                .replace('{total}', String(total))
+            );
           })
         : await downloadDirect(currentUrl, title);
       setDownloadTip(null);
@@ -2087,9 +2165,162 @@ function PlayPageClient() {
     }
   };
 
+  // 刷新画中画控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
+  // 元素的 aria-label，改它就能改悬停提示）
+  const syncPipControl = () => {
+    const el = pipControlElRef.current;
+    if (!el) return;
+    const on = pipActiveRef.current;
+    el.innerHTML = on ? PIP_ICON_ON : PIP_ICON_OFF;
+    el.setAttribute('aria-label', on ? t('pipExit') : t('pip'));
+  };
+
+  // 刷新自定义控制栏按钮的 tooltip（下一集 / 投屏 / 下载 + 后台播放 / 定时关闭）。
+  // ArtPlayer 的控制栏 tooltip 就是按钮元素的 aria-label（hint.css 用它渲染
+  // 悬停提示），改 aria-label 立即生效，不动 video、不重建播放器。
+  const syncPlayerControlTooltips = () => {
+    nextEpisodeControlElRef.current?.setAttribute(
+      'aria-label',
+      t('playerNextEpisode')
+    );
+    castControlElRef.current?.setAttribute('aria-label', t('cast'));
+    downloadControlElRef.current?.setAttribute(
+      'aria-label',
+      t('downloadVideo')
+    );
+    syncBgPlayControl();
+    syncSleepControl();
+    syncPipControl();
+  };
+
+  // 语言切换时实时刷新播放器全部自定义文案：控制栏 tooltip + 设置项。
+  // 设置项用官方 setting.update（按 name 查找，只改 html/tooltip，不动开关
+  // 状态与回调）；它只重建设置面板的 DOM，不碰 video，播放不中断、进度不丢。
+  const syncPlayerTooltips = () => {
+    const player = artPlayerRef.current;
+    if (!player) return;
+    // 切换 ArtPlayer 内置控件的语言字典（播放/暂停、音量、全屏等）。
+    // 只换字典、不重建播放器；内置按钮的 tooltip 会在下次状态变化
+    // （播放/暂停、全屏切换等）时用新语言重写。
+    try {
+      if (player.option) {
+        player.option.lang = ARTPLAYER_LANG_MAP[language];
+      }
+      player.i18n?.init?.();
+    } catch {
+      /* ignore */
+    }
+    syncPlayerControlTooltips();
+    try {
+      if (player.setting?.find?.('block-ad')) {
+        player.setting.update({
+          name: 'block-ad',
+          html: t('playerBlockAd'),
+          tooltip: blockAdEnabledRef.current
+            ? t('playerEnabled')
+            : t('playerDisabled'),
+        });
+      }
+      if (player.setting?.find?.('跳过片头片尾')) {
+        player.setting.update({
+          name: '跳过片头片尾',
+          html: t('playerSkipIntroOutro'),
+        });
+      }
+      if (player.setting?.find?.('delete-skip-config')) {
+        player.setting.update({
+          name: 'delete-skip-config',
+          html: t('playerDeleteSkipConfig'),
+        });
+      }
+      if (player.setting?.find?.('设置片头')) {
+        player.setting.update({
+          name: '设置片头',
+          html: t('playerSetIntro'),
+          tooltip:
+            skipConfigRef.current.intro_time === 0
+              ? t('playerSetIntroTime')
+              : `${formatTime(skipConfigRef.current.intro_time)}`,
+        });
+      }
+      if (player.setting?.find?.('设置片尾')) {
+        player.setting.update({
+          name: '设置片尾',
+          html: t('playerSetOutro'),
+          tooltip:
+            skipConfigRef.current.outro_time >= 0
+              ? t('playerSetOutroTime')
+              : `-${formatTime(-skipConfigRef.current.outro_time)}`,
+        });
+      }
+    } catch {
+      /* 设置面板刷新失败不影响播放，忽略 */
+    }
+  };
+
   // 后台播放开关：状态与 localStorage 的同步由下面的 effect 做
   const toggleBackgroundPlay = () => {
     setBackgroundPlay((prev) => !prev);
+  };
+
+  // 画中画开关：直接调当前 video 元素的 PiP 接口。
+  // 已在画中画里就退出；不在就进入。失败时给看得懂的 toast 提示，
+  // 不要静默失败，也不要用全屏 error（会把播放页换成报错屏）。
+  const togglePip = async () => {
+    const showTip = (msg: string) => {
+      setPipTip(msg);
+      window.setTimeout(() => setPipTip(null), 6000);
+    };
+    try {
+      const video = artPlayerRef.current?.video as
+        | HTMLVideoElement
+        | null
+        | undefined;
+      if (!video) {
+        showTip(t('pipNotSupported'));
+        return;
+      }
+      // 已在画中画：退出
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+        return;
+      }
+      // 标准 PiP（Chrome / Edge / Android WebView）
+      if (
+        document.pictureInPictureEnabled &&
+        typeof video.requestPictureInPicture === 'function'
+      ) {
+        // 先保证 video 允许 PiP（ArtPlayer 建播放器时也会清掉这个标志）
+        try {
+          (video as HTMLVideoElement).disablePictureInPicture = false;
+        } catch {
+          /* ignore */
+        }
+        await video.requestPictureInPicture();
+        return;
+      }
+      // Safari（iOS/macOS）走 webkit 专属接口
+      const webkitVideo = video as HTMLVideoElement & {
+        webkitSupportsPresentationMode?: boolean;
+        webkitSetPresentationMode?: (mode: string) => void;
+        webkitPresentationMode?: string;
+      };
+      if (
+        typeof webkitVideo.webkitSupportsPresentationMode === 'boolean' &&
+        webkitVideo.webkitSupportsPresentationMode &&
+        typeof webkitVideo.webkitSetPresentationMode === 'function'
+      ) {
+        webkitVideo.webkitSetPresentationMode('picture-in-picture');
+        return;
+      }
+      showTip(t('pipNotSupported'));
+    } catch (err) {
+      // 常见失败：APK 的 Activity 没声明 supportsPictureInPicture、
+      // 浏览器拦截、或 video 还没加载出画面。把原因打到控制台，
+      // 给用户只显示看得懂的提示。
+      console.warn('打开画中画失败:', err);
+      showTip(t('pipFailed'));
+    }
   };
 
   // 定时关闭：开始 / 取消
@@ -2135,6 +2366,19 @@ function PlayPageClient() {
     syncSleepControl();
   }, [sleepRemainingMs]);
 
+  useEffect(() => {
+    pipActiveRef.current = pipActive;
+    syncPipControl();
+  }, [pipActive]);
+
+  // 语言切换：实时刷新播放器控制栏 tooltip 与设置项文案。
+  // 只改文案（aria-label / 设置面板 DOM），不重建播放器、不碰 video，
+  // 正在播的视频不会重新加载、不会中断、播放进度不受影响。
+  // （播放器创建时 tooltip 已用当前语言写好，这里只处理创建后的切换。）
+  useEffect(() => {
+    syncPlayerTooltips();
+  }, [language]);
+
   // Media Session：后台播放开启时，把当前剧集交给系统媒体中心
   // （锁屏 / 通知栏 / 蓝牙耳机都能看到标题、海报和播放控制）
   useEffect(() => {
@@ -2158,9 +2402,9 @@ function PlayPageClient() {
     try {
       const title =
         totalEpisodes > 1
-          ? `${videoTitle || detail?.title || 'MoonTV'} - 第${
-              currentEpisodeIndex + 1
-            }集`
+          ? `${videoTitle || detail?.title || 'MoonTV'} - ${t(
+              'episodeLabel'
+            ).replace('{n}', String(currentEpisodeIndex + 1))}`
           : videoTitle || detail?.title || 'MoonTV';
       const poster = videoCover || detail?.poster || '';
       ms.metadata = new MediaMetadata({
@@ -2277,10 +2521,13 @@ function PlayPageClient() {
         {/* 第一行：影片标题 */}
         <div className='py-1'>
           <h1 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-            {videoTitle || '影片标题'}
+            {videoTitle || t('playerUntitled')}
             {totalEpisodes > 1 && (
               <span className='text-gray-500 dark:text-gray-400'>
-                {` > 第 ${currentEpisodeIndex + 1} 集`}
+                {` > ${t('episodeLabel').replace(
+                  '{n}',
+                  String(currentEpisodeIndex + 1)
+                )}`}
               </span>
             )}
           </h1>
@@ -2295,7 +2542,9 @@ function PlayPageClient() {
               }
               className='group relative flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white dark:bg-gray-800/80 dark:hover:bg-gray-800 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 shadow-sm hover:shadow-md transition-all duration-200'
               title={
-                isEpisodeSelectorCollapsed ? '显示选集面板' : '隐藏选集面板'
+                isEpisodeSelectorCollapsed
+                  ? t('playerShowEpisodes')
+                  : t('playerHideEpisodes')
               }
             >
               <svg
@@ -2314,7 +2563,7 @@ function PlayPageClient() {
                 />
               </svg>
               <span className='text-xs font-medium text-gray-600 dark:text-gray-300'>
-                {isEpisodeSelectorCollapsed ? '显示' : '隐藏'}
+                {isEpisodeSelectorCollapsed ? t('playerShow') : t('playerHide')}
               </span>
 
               {/* 精致的状态指示点 */}
@@ -2377,8 +2626,8 @@ function PlayPageClient() {
                       <div className='space-y-2'>
                         <p className='text-xl font-semibold text-white animate-pulse'>
                           {videoLoadingStage === 'sourceChanging'
-                            ? '🔄 切换播放源...'
-                            : '🔄 视频加载中...'}
+                            ? t('playerSwitchingSource')
+                            : t('playerVideoLoading')}
                         </p>
                       </div>
                     </div>
@@ -2419,7 +2668,7 @@ function PlayPageClient() {
             <div className='play-detail-card liquid-glass liquid-glass-card p-6 flex flex-col min-h-0'>
               {/* 标题 */}
               <h1 className='text-xl sm:text-2xl lg:text-3xl font-bold mb-2 tracking-wide flex items-center flex-shrink-0 text-left w-full min-w-0'>
-                {videoTitle || '影片标题'}
+                {videoTitle || t('playerUntitled')}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -2435,7 +2684,7 @@ function PlayPageClient() {
                     setShowAIChat(true);
                   }}
                   className='ml-2 flex-shrink-0 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 dark:bg-purple-500/20 dark:hover:bg-purple-500/30 p-2 text-purple-500 transition-colors'
-                  title='AI问片'
+                  title={t('aiAsk')}
                 >
                   <Bot className='w-5 h-5' />
                 </button>
@@ -2473,7 +2722,7 @@ function PlayPageClient() {
                 <div className='mt-8 pt-6 border-t border-gray-200 dark:border-gray-800'>
                   <h2 className='text-lg font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2'>
                     <Bot className='w-5 h-5 text-blue-500' />
-                    AI评论
+                    {t('aiComment')}
                   </h2>
                   <AIComments
                     movieName={videoTitle || detail?.title || ''}
@@ -2496,7 +2745,7 @@ function PlayPageClient() {
                   />
                 ) : (
                   <span className='text-gray-600 dark:text-gray-400'>
-                    封面图片
+                    {t('playerCoverImage')}
                   </span>
                 )}
               </div>
@@ -2528,6 +2777,13 @@ function PlayPageClient() {
         {sleepTimerTip && (
           <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex items-center gap-2 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-sm px-4 py-2 shadow-lg'>
             {sleepTimerTip}
+          </div>
+        )}
+
+        {/* 画中画提示（toast，不用 error 全屏页） */}
+        {pipTip && (
+          <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex items-center gap-2 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-sm px-4 py-2 shadow-lg'>
+            {pipTip}
           </div>
         )}
 

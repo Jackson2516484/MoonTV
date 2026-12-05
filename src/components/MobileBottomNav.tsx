@@ -107,7 +107,7 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
 
   return (
     <nav
-      aria-label='主导航'
+      aria-label={t('mainNav')}
       className={`glass-bottom-nav liquid-glass liquid-glass-pill lg:hidden ${
         idle ? '' : 'glass-bottom-nav--hidden'
       }`}

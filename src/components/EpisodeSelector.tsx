@@ -12,6 +12,7 @@ import React, {
 import { SearchResult } from '@/lib/types';
 import { useGlassDragSwitch } from './useGlassDragSwitch';
 import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // 定义视频信息类型
 interface VideoInfo {
@@ -60,6 +61,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   sourceSearchError = null,
   precomputedVideoInfo,
 }) => {
+  const { t } = useLanguage();
   const router = useRouter();
   const pageCount = Math.ceil(totalEpisodes / episodesPerPage);
 
@@ -327,7 +329,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   return (
     <div className='md:ml-2 px-4 py-3 h-full rounded-3xl liquid-glass flex flex-col overflow-hidden relative'>
       {/* 主要的 Tab 切换：流式透明玻璃胶囊，选集 / 换源 */}
-      <div ref={tabContainerRef as any} {...tabHandlers} className='glass-tabs glass-drag liquid-glass relative flex mb-3 flex-shrink-0 self-center w-full max-w-md' role='tablist' aria-label='选集或换源'>
+      <div ref={tabContainerRef as any} {...tabHandlers} className='glass-tabs glass-drag liquid-glass relative flex mb-3 flex-shrink-0 self-center w-full max-w-md' role='tablist' aria-label={t('episodeOrSourceTab')}>
         <div className={`glass-indicator ${tabDragging ? 'glass-indicator--dragging' : ''}`} style={tabIndicatorStyle} />
         {totalEpisodes > 1 && (
           <button
@@ -344,7 +346,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               }
             `.trim()}
           >
-            选集
+            {t('选集')}
           </button>
         )}
         <button
@@ -361,7 +363,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             }
           `.trim()}
         >
-          换源
+          {t('换源')}
         </button>
       </div>
 
@@ -372,7 +374,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           <div className='flex items-center gap-2 mb-3 flex-shrink-0'>
             <button
               type='button'
-              aria-label='上一页选集'
+              aria-label={t('prevEpisodePage')}
               disabled={displayPage === 0}
               onClick={() => handleCategoryClick(Math.max(0, displayPage - 1))}
               className='glass-page-chip liquid-glass flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none'
@@ -405,7 +407,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             </div>
             <button
               type='button'
-              aria-label='下一页选集'
+              aria-label={t('nextEpisodePage')}
               disabled={displayPage >= pageCount - 1}
               onClick={() => handleCategoryClick(Math.min(pageCount - 1, displayPage + 1))}
               className='glass-page-chip liquid-glass flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none'
@@ -415,8 +417,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             {/* 向上/向下按钮 */}
             <button
               type='button'
-              aria-label='切换正序 / 倒序'
-              title='切换正序 / 倒序'
+              aria-label={t('toggleEpisodeOrder')}
+              title={t('toggleEpisodeOrder')}
               className='glass-page-chip liquid-glass flex-shrink-0 flex items-center justify-center text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400 transition-colors'
               onClick={() => {
                 // 切换集数排序（正序/倒序）
@@ -475,7 +477,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             <div className='flex items-center justify-center py-8'>
               <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
               <span className='ml-2 text-sm text-gray-600 dark:text-gray-300'>
-                搜索中...
+                {t('searching')}
               </span>
             </div>
           )}
@@ -498,7 +500,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 <div className='text-center'>
                   <div className='text-gray-400 text-2xl mb-2'>📺</div>
                   <p className='text-sm text-gray-600 dark:text-gray-300'>
-                    暂无可用的换源
+                    {t('noSourcesAvailable')}
                   </p>
                 </div>
               </div>
@@ -576,7 +578,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                 if (videoInfo.hasError) {
                                   return (
                                     <div className='bg-gray-500/10 dark:bg-gray-400/20 text-red-600 dark:text-red-400 px-1.5 py-0 rounded text-xs flex-shrink-0 min-w-[50px] text-center'>
-                                      检测失败
+                                      {t('detectFailed')}
                                     </div>
                                   );
                                 } else {
@@ -614,7 +616,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                             </span>
                             {source.episodes.length > 1 && (
                               <span className='text-xs text-gray-500 dark:text-gray-400 font-medium'>
-                                {source.episodes.length} 集
+                                {t('episodesCount').replace('{count}', String(source.episodes.length))}
                               </span>
                             )}
                           </div>
@@ -639,7 +641,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                 } else {
                                   return (
                                     <div className='text-red-500/90 dark:text-red-400 font-medium text-xs'>
-                                      无测速数据
+                                      {t('noSpeedData')}
                                     </div>
                                   ); // 占位div
                                 }
@@ -661,7 +663,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     }}
                     className='w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-green-500 dark:hover:text-green-400 transition-colors py-2'
                   >
-                    影片匹配有误？点击去搜索
+                    {t('mismatchGoSearch')}
                   </button>
                 </div>
               </div>

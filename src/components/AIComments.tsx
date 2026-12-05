@@ -68,13 +68,13 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || '生成AI评论失败');
+        throw new Error(data.error || t('aiCommentsFailed'));
       }
 
       const data = await response.json();
       setComments(Array.isArray(data.comments) ? data.comments : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '生成AI评论失败');
+      setError(err instanceof Error ? err.message : t('aiCommentsFailed'));
     } finally {
       setLoading(false);
     }
@@ -121,7 +121,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
           {t('generateComments')}
         </p>
         <p className='mt-1.5 text-center text-xs text-gray-400 dark:text-gray-500'>
-          基于影片信息和网络资料生成
+          {t('aiCommentsSourceHint')}
         </p>
         <button
           onClick={startLoading}
@@ -139,9 +139,9 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
       <div className='liquid-glass liquid-glass-card flex flex-col items-center justify-center px-6 py-10'>
         <div className='mb-3 h-8 w-8 animate-spin rounded-full border-b-2 border-purple-500'></div>
         <span className='text-gray-600 dark:text-gray-400'>
-          AI 正在生成评论...
+          {t('aiGeneratingComments')}
         </span>
-        <span className='mt-1.5 text-xs text-gray-500'>这可能需要几秒钟</span>
+        <span className='mt-1.5 text-xs text-gray-500'>{t('aiGeneratingHint')}</span>
       </div>
     );
   }
@@ -155,7 +155,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
           onClick={startLoading}
           className='mt-2 rounded-full bg-purple-500 px-5 py-2 text-sm text-white shadow-md transition-all hover:bg-purple-600 active:scale-95'
         >
-          {t('cancel')} / 重试
+          {t('cancel')} / {t('retry')}
         </button>
       </div>
     );
@@ -165,7 +165,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
         <div className='text-sm text-gray-600 dark:text-gray-400'>
-          已生成 {comments.length} 条AI评论
+          {t('aiCommentsGenerated').replace('{count}', String(comments.length))}
         </div>
         <button
           onClick={fetchComments}
@@ -173,7 +173,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
           className='glass-page-chip liquid-glass flex items-center gap-1.5 !min-h-[36px] text-purple-600 dark:text-purple-300 disabled:opacity-50'
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {loading ? '生成中...' : '重新生成'}
+          {loading ? t('aiGenerating') : t('aiRegenerate')}
         </button>
       </div>
 
@@ -202,7 +202,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
                     {renderStars(comment.rating)}
                     <span className='inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2 py-0.5 text-xs text-purple-700 dark:text-purple-300'>
                       <Bot className='h-3 w-3' />
-                      AI生成
+                      {t('aiGenerated')}
                     </span>
                   </div>
                   <div className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
@@ -211,7 +211,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
                 </div>
                 <button
                   onClick={() => toggleLike(comment.id)}
-                  aria-label={liked ? '取消点赞' : '点赞'}
+                  aria-label={liked ? t('unlike') : t('like')}
                   className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs transition-colors ${
                     liked
                       ? 'bg-green-500/15 text-green-700 dark:text-green-300'
@@ -234,7 +234,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
       </div>
 
       <div className='py-2 text-center text-xs text-gray-500 dark:text-gray-400'>
-        以上评论由AI基于影片信息和网络资料生成，仅供参考
+        {t('aiCommentsDisclaimer')}
       </div>
     </div>
   );

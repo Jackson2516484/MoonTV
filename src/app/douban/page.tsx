@@ -14,6 +14,7 @@ import DoubanCustomSelector from '@/components/DoubanCustomSelector';
 import DoubanSelector from '@/components/DoubanSelector';
 import GlassPagination from '@/components/GlassPagination';
 import PageLayout from '@/components/PageLayout';
+import { useLanguage } from '@/contexts/LanguageContext';
 import VideoCard from '@/components/VideoCard';
 
 /** 按需加载：默认只加载第 1 页；后面的页下滑到底自动加载，也可以点
@@ -22,6 +23,7 @@ import VideoCard from '@/components/VideoCard';
 const MAX_PAGES = 20;
 
 function DoubanPageClient() {
+  const { t } = useLanguage();
   const searchParams = useSearchParams();
   const [doubanData, setDoubanData] = useState<DoubanItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -196,7 +198,7 @@ function DoubanPageClient() {
     } catch (err) {
       console.error(err);
       // 失败必须退出骨架屏并给出可重试的明确提示，不能无限加载
-      setLoadError('网络不稳定，加载失败。请检查网络后重试。');
+      setLoadError(t('doubanLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -374,12 +376,12 @@ function DoubanPageClient() {
   const getPageTitle = () => {
     // 根据 type 生成标题
     return type === 'movie'
-      ? '电影'
+      ? t('movie')
       : type === 'tv'
-      ? '电视剧'
+      ? t('tvSeries')
       : type === 'show'
-      ? '综艺'
-      : '自定义';
+      ? t('show')
+      : t('custom');
   };
 
   const getActivePath = () => {
@@ -418,7 +420,7 @@ function DoubanPageClient() {
               {getPageTitle()}
             </h1>
             <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
-              来自豆瓣的精选内容
+              {t('doubanSubtitle')}
             </p>
           </div>
 
@@ -483,7 +485,7 @@ function DoubanPageClient() {
               {isLoadingMore && (
                 <div className='flex items-center gap-2'>
                   <div className='animate-spin rounded-full h-6 w-6 border-b-2 border-green-500'></div>
-                  <span className='text-gray-600'>加载中...</span>
+                  <span className='text-gray-600'>{t('loading')}</span>
                 </div>
               )}
             </div>
@@ -511,14 +513,14 @@ function DoubanPageClient() {
                 onClick={() => loadInitialData()}
                 className='px-5 py-2 rounded-full bg-green-600 text-white text-sm'
               >
-                重新加载
+                {t('doubanReload')}
               </button>
             </div>
           )}
 
           {/* 空状态 */}
           {!loading && !loadError && doubanData.length === 0 && (
-            <div className='text-center text-gray-500 py-8'>暂无相关内容</div>
+            <div className='text-center text-gray-500 py-8'>{t('doubanNoContent')}</div>
           )}
         </div>
       </div>

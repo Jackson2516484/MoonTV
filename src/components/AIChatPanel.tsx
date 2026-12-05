@@ -40,17 +40,20 @@ interface AIChatPanelProps {
 }
 
 /** 图片先在本地压缩到最长边 1024px、JPEG 0.85 再发：省流量，模型也够看清 */
-const processImageFile = (file: File): Promise<string> => {
+const processImageFile = (
+  file: File,
+  t: (key: string) => string,
+): Promise<string> => {
   return new Promise((resolve, reject) => {
     if (file.size > 10 * 1024 * 1024) {
-      reject(new Error('图片超过 10MB，请换一张小一点的'));
+      reject(new Error(t('aiImageTooLarge')));
       return;
     }
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onerror = () => reject(new Error(t('aiImageReadFailed')));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error('图片格式不支持'));
+      img.onerror = () => reject(new Error(t('aiImageFormatUnsupported')));
       img.onload = () => {
         const maxSide = 1024;
         const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
@@ -59,7 +62,7 @@ const processImageFile = (file: File): Promise<string> => {
         canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('图片处理失败'));
+          reject(new Error(t('aiImageProcessFailed')));
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -94,8 +97,8 @@ export default function AIChatPanel({
   const defaultWelcome =
     welcomeMessage ||
     (context?.title
-      ? `我正在观看《${context.title}》，可以问我关于这部电影的问题，或推荐类似影片。`
-      : '你好！我是AI影视助手，可以为你推荐影片、解答剧情问题，还能看图识片。');
+      ? t('aiWelcomeWatching').replace('{title}', context.title)
+      : t('aiWelcomeDefault'));
 
   // 初始化欢迎消息 + 拉取可用模型列表
   useEffect(() => {
@@ -142,11 +145,11 @@ export default function AIChatPanel({
   const handlePickImage = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const dataUrl = await processImageFile(file);
+      const dataUrl = await processImageFile(file, t);
       setPendingImage(dataUrl);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '图片处理失败');
+      setError(err instanceof Error ? err.message : t('aiImageProcessFailed'));
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -156,7 +159,7 @@ export default function AIChatPanel({
     const content = (text ?? input).trim();
     // 纯发图也可以：没文字就用默认识图文案
     const sendText =
-      content || (pendingImage ? '请识别这张图片里的影片，并介绍它。' : '');
+      content || (pendingImage ? t('aiIdentifyImagePrompt') : '');
     if ((!sendText && !pendingImage) || streaming) return;
 
     const image = pendingImage || undefined;
@@ -192,7 +195,7 @@ export default function AIChatPanel({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'AI 请求失败');
+        throw new Error(data.error || t('aiRequestFailed'));
       }
 
       const contentType = res.headers.get('content-type') || '';
@@ -203,7 +206,7 @@ export default function AIChatPanel({
         setMessages([...nextMessages, { role: 'assistant', content: '' }]);
 
         const reader = res.body?.getReader();
-        if (!reader) throw new Error('无法读取响应流');
+        if (!reader) throw new Error(t('aiStreamReadFailed'));
 
         const decoder = new TextDecoder();
         let buffer = '';
@@ -246,11 +249,11 @@ export default function AIChatPanel({
       if (!assistantText.trim()) {
         setMessages([
           ...nextMessages,
-          { role: 'assistant', content: '（AI 没有返回内容，请重试）' },
+          { role: 'assistant', content: t('aiEmptyResponse') },
         ]);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'AI 请求失败');
+      setError(err instanceof Error ? err.message : t('aiRequestFailed'));
       setMessages((prev) =>
         prev.filter((m) => m.role === 'user' || m.content !== ''),
       );
@@ -268,34 +271,32 @@ export default function AIChatPanel({
   const functionChips = [
     {
       key: 'search',
-      label: '搜片',
+      label: t('aiChipSearch'),
       icon: Search,
-      action: () =>
-        handleSendMessage('推荐几部高分悬疑电影，并简单介绍每部的看点'),
+      action: () => handleSendMessage(t('aiPromptTopSuspense')),
     },
     {
       key: 'vision',
-      label: '识图找片',
+      label: t('aiChipVision'),
       icon: ImagePlus,
       action: () => fileRef.current?.click(),
     },
     {
       key: 'review',
-      label: '影评',
+      label: t('aiChipReview'),
       icon: MessageSquareText,
       action: () =>
         handleSendMessage(
           context?.title
-            ? `请为《${context.title}》写几条不同风格的影评`
-            : '推荐几部口碑最好的电影，并各写一段简短影评',
+            ? t('aiPromptReviewTitle').replace('{title}', context.title)
+            : t('aiPromptReviewGeneral'),
         ),
     },
     {
       key: 'recommend',
-      label: '推荐',
+      label: t('aiChipRecommend'),
       icon: Sparkles,
-      action: () =>
-        handleSendMessage('最近有什么热门高分电影或剧集值得看？'),
+      action: () => handleSendMessage(t('aiPromptRecommend')),
     },
   ];
 
@@ -322,7 +323,7 @@ export default function AIChatPanel({
           <button
             onClick={handleClear}
             className='glass-icon-btn liquid-glass'
-            title={t('cancel')}
+            title={t('aiClearChat')}
           >
             <Trash2 size={17} className='text-gray-600 dark:text-gray-300' />
           </button>
@@ -357,7 +358,7 @@ export default function AIChatPanel({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={message.image}
-                  alt='用户发送的图片'
+                  alt={t('aiAltUserImage')}
                   className='mb-2 max-w-[200px] rounded-xl'
                 />
               )}
@@ -379,7 +380,7 @@ export default function AIChatPanel({
               <div className='liquid-glass flex items-center gap-2 rounded-[20px] px-4 py-2.5'>
                 <Loader2 size={15} className='animate-spin text-gray-500' />
                 <span className='text-sm text-gray-500 dark:text-gray-400'>
-                  AI 正在思考...
+                  {t('aiThinking')}
                 </span>
               </div>
             </div>
@@ -401,7 +402,7 @@ export default function AIChatPanel({
         {models.length > 1 && (
           <div className='mb-2 flex items-center gap-2 overflow-x-auto pb-1'>
             <span className='shrink-0 text-xs text-gray-500 dark:text-gray-400'>
-              模型
+              {t('aiModelLabel')}
             </span>
             {models.map((model) => (
               <button
@@ -436,11 +437,13 @@ export default function AIChatPanel({
             {context?.title && (
               <button
                 onClick={() =>
-                  handleSendMessage(`${context.title} 讲的什么故事？`)
+                  handleSendMessage(
+                    t('aiPromptStory').replace('{title}', context?.title ?? ''),
+                  )
                 }
                 className='glass-page-chip liquid-glass flex shrink-0 items-center gap-1.5 !min-h-[36px] text-gray-700 dark:text-gray-200'
               >
-                剧情介绍
+                {t('aiChipStory')}
               </button>
             )}
           </div>
@@ -452,12 +455,12 @@ export default function AIChatPanel({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={pendingImage}
-              alt='待发送的图片'
+              alt={t('aiAltPendingImage')}
               className='h-16 w-16 rounded-xl border border-black/10 object-cover dark:border-white/15'
             />
             <button
               onClick={() => setPendingImage(null)}
-              aria-label='移除图片'
+              aria-label={t('aiRemoveImage')}
               className='absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900/80 text-white'
             >
               <X size={12} />
@@ -476,8 +479,8 @@ export default function AIChatPanel({
           <button
             onClick={() => fileRef.current?.click()}
             disabled={streaming}
-            aria-label='发送图片识片'
-            title='发送图片识片'
+            aria-label={t('aiSendImageIdentify')}
+            title={t('aiSendImageIdentify')}
             className='glass-icon-btn liquid-glass !h-11 !w-11 shrink-0'
           >
             <ImagePlus size={19} className='text-gray-600 dark:text-gray-300' />
@@ -492,7 +495,7 @@ export default function AIChatPanel({
                 handleSendMessage();
               }
             }}
-            placeholder={pendingImage ? '给这张图加点说明…' : t('aiAsk')}
+            placeholder={pendingImage ? t('aiImageCaptionHint') : t('aiAsk')}
             disabled={streaming}
             rows={1}
             className='flex-1 resize-none bg-transparent px-2 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none disabled:opacity-50 dark:text-white'
@@ -506,7 +509,7 @@ export default function AIChatPanel({
           <button
             onClick={() => handleSendMessage()}
             disabled={(!input.trim() && !pendingImage) || streaming}
-            aria-label='发送'
+            aria-label={t('aiSend')}
             className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-purple-500 text-white shadow-md hover:bg-purple-600 disabled:opacity-50 transition-colors'
           >
             {streaming ? (

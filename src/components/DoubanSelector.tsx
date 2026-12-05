@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { useGlassDragSwitch } from './useGlassDragSwitch';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface SelectorOption {
   label: string;
@@ -74,39 +75,41 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
   onPrimaryChange,
   onSecondaryChange,
 }) => {
+  const { t } = useLanguage();
+
   // 电影的一级选择器选项
   const moviePrimaryOptions: SelectorOption[] = [
-    { label: '热门电影', value: '热门' },
-    { label: '最新电影', value: '最新' },
-    { label: '豆瓣高分', value: '豆瓣高分' },
-    { label: '冷门佳片', value: '冷门佳片' },
+    { label: t('popularMovies'), value: '热门' },
+    { label: t('latestMovies'), value: '最新' },
+    { label: t('doubanTopRated'), value: '豆瓣高分' },
+    { label: t('hiddenGems'), value: '冷门佳片' },
   ];
 
   // 电影的二级选择器选项
   const movieSecondaryOptions: SelectorOption[] = [
-    { label: '全部', value: '全部' },
-    { label: '华语', value: '华语' },
-    { label: '欧美', value: '欧美' },
-    { label: '韩国', value: '韩国' },
-    { label: '日本', value: '日本' },
+    { label: t('all'), value: '全部' },
+    { label: t('chinese'), value: '华语' },
+    { label: t('western'), value: '欧美' },
+    { label: t('korean'), value: '韩国' },
+    { label: t('japanese'), value: '日本' },
   ];
 
   // 电视剧选择器选项
   const tvOptions: SelectorOption[] = [
-    { label: '全部', value: 'tv' },
-    { label: '国产', value: 'tv_domestic' },
-    { label: '欧美', value: 'tv_american' },
-    { label: '日本', value: 'tv_japanese' },
-    { label: '韩国', value: 'tv_korean' },
-    { label: '动漫', value: 'tv_animation' },
-    { label: '纪录片', value: 'tv_documentary' },
+    { label: t('all'), value: 'tv' },
+    { label: t('domesticTv'), value: 'tv_domestic' },
+    { label: t('western'), value: 'tv_american' },
+    { label: t('japanese'), value: 'tv_japanese' },
+    { label: t('korean'), value: 'tv_korean' },
+    { label: t('animation'), value: 'tv_animation' },
+    { label: t('documentary'), value: 'tv_documentary' },
   ];
 
   // 综艺选择器选项
   const showOptions: SelectorOption[] = [
-    { label: '全部', value: 'show' },
-    { label: '国内', value: 'show_domestic' },
-    { label: '国外', value: 'show_foreign' },
+    { label: t('all'), value: 'show' },
+    { label: t('domestic'), value: 'show_domestic' },
+    { label: t('foreign'), value: 'show_foreign' },
   ];
 
   return (
@@ -117,7 +120,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
           {/* 一级选择器 */}
           <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
             <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              分类
+              {t('category')}
             </span>
             <div className='overflow-x-auto'>
               <CapsuleRow
@@ -131,7 +134,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
           {/* 二级选择器 */}
           <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
             <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              地区
+              {t('region')}
             </span>
             <div className='overflow-x-auto'>
               <CapsuleRow
@@ -150,7 +153,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
       {type === 'tv' && (
         <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-            类型
+            {t('mediaType')}
           </span>
           <div className='overflow-x-auto'>
             <CapsuleRow
@@ -166,7 +169,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
       {type === 'show' && (
         <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-            类型
+            {t('mediaType')}
           </span>
           <div className='overflow-x-auto'>
             <CapsuleRow

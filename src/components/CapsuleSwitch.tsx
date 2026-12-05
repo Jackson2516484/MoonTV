@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useGlassDragSwitch } from './useGlassDragSwitch';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface CapsuleSwitchProps {
   options: { label: string; value: string }[];
@@ -16,6 +17,7 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   onChange,
   className,
 }) => {
+  const { t } = useLanguage();
   const activeIndex = options.findIndex((opt) => opt.value === active);
 
   // iOS 27 滑动式流式玻璃：手指按住胶囊滑动，玻璃滑块跟手指走，
@@ -41,7 +43,7 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
       ref={containerRef as any}
       {...handlers}
       role='tablist'
-      aria-label='页面切换'
+      aria-label={t('pageSwitch')}
       className={`glass-tabs glass-drag liquid-glass relative ${className || ''}`}
     >
       {/* 滑动的玻璃背景指示器 */}

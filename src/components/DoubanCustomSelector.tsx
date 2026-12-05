@@ -4,6 +4,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useGlassDragSwitch } from './useGlassDragSwitch';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface CustomCategory {
   name: string;
@@ -75,6 +76,7 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
   onPrimaryChange,
   onSecondaryChange,
 }) => {
+  const { t } = useLanguage();
   // 二级选择器滚动容器的ref
   const secondaryScrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -88,10 +90,10 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
       return 0;
     });
     return sortedTypes.map((type) => ({
-      label: type === 'movie' ? '电影' : '剧集',
+      label: type === 'movie' ? t('movie') : t('tv'),
       value: type,
     }));
-  }, [customCategories]);
+  }, [customCategories, t]);
 
   // 根据选中的一级选项生成二级选择器选项
   const secondaryOptions = React.useMemo(() => {
@@ -140,7 +142,7 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
         {/* 一级选择器 */}
         <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-            类型
+            {t('mediaType')}
           </span>
           <div className='overflow-x-auto'>
             <CapsuleRow
@@ -155,7 +157,7 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
         {secondaryOptions.length > 0 && (
           <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
             <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              片单
+              {t('playlist')}
             </span>
             <div ref={secondaryScrollContainerRef} className='overflow-x-auto'>
               <CapsuleRow

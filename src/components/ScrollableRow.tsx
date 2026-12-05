@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { useLanguage } from '@/contexts/LanguageContext';
+
 interface ScrollableRowProps {
   children: React.ReactNode;
   scrollDistance?: number;
@@ -10,6 +12,7 @@ export default function ScrollableRow({
   children,
   scrollDistance = 1000,
 }: ScrollableRowProps) {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
   const [showRightScroll, setShowRightScroll] = useState(false);
@@ -112,7 +115,7 @@ export default function ScrollableRow({
       {showLeftScroll && (
         <button
           onClick={handleScrollLeftClick}
-          aria-label='向左滚动'
+          aria-label={t('scrollLeft')}
           className={`scroll-arrow scroll-arrow--left liquid-glass hidden sm:flex transition-opacity duration-200 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
@@ -124,7 +127,7 @@ export default function ScrollableRow({
       {showRightScroll && (
         <button
           onClick={handleScrollRightClick}
-          aria-label='向右滚动'
+          aria-label={t('scrollRight')}
           className={`scroll-arrow scroll-arrow--right liquid-glass hidden sm:flex transition-opacity duration-200 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}

@@ -31,22 +31,23 @@ import {
   Video,
 } from 'lucide-react';
 import { GripVertical } from 'lucide-react';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
 
 import { AdminConfig, AdminConfigResult } from '@/lib/admin.types';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
 import PageLayout from '@/components/PageLayout';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // 统一弹窗方法（必须在首次使用前定义）
-const showError = (message: string) =>
-  Swal.fire({ icon: 'error', title: '错误', text: message });
+const showError = (message: string, t: (key: string) => string) =>
+  Swal.fire({ icon: 'error', title: t('adminErrorTitle'), text: message });
 
-const showSuccess = (message: string) =>
+const showSuccess = (message: string, t: (key: string) => string) =>
   Swal.fire({
     icon: 'success',
-    title: '成功',
+    title: t('adminSuccessTitle'),
     text: message,
     timer: 2000,
     showConfirmButton: false,
@@ -128,6 +129,7 @@ interface UserConfigProps {
 }
 
 const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
+  const { t } = useLanguage();
   const [userSettings, setUserSettings] = useState({
     enableRegistration: false,
   });
@@ -178,12 +180,12 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${res.status}`);
+        throw new Error(data.error || `${t('adminOpFailed')}: ${res.status}`);
       }
 
       await refreshConfig();
     } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败');
+      showError(err instanceof Error ? err.message : t('adminOpFailed'), t);
       // revert toggle UI
       setUserSettings((prev) => ({ ...prev, enableRegistration: !value }));
     }
@@ -231,12 +233,12 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
 
   const handleDeleteUser = async (username: string) => {
     const { isConfirmed } = await Swal.fire({
-      title: '确认删除用户',
-      text: `删除用户 ${username} 将同时删除其搜索历史、播放记录和收藏夹，此操作不可恢复！`,
+      title: t('adminConfirmDeleteUser'),
+      text: t('adminDeleteUserConfirm').replace('{username}', username),
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: '确认删除',
-      cancelButtonText: '取消',
+      confirmButtonText: t('adminConfirmDelete'),
+      cancelButtonText: t('cancel'),
       confirmButtonColor: '#dc2626',
     });
 
@@ -271,20 +273,20 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${res.status}`);
+        throw new Error(data.error || `${t('adminOpFailed')}: ${res.status}`);
       }
 
       // 成功后刷新配置（无需整页刷新）
       await refreshConfig();
     } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败');
+      showError(err instanceof Error ? err.message : t('adminOpFailed'), t);
     }
   };
 
   if (!config) {
     return (
       <div className='text-center text-gray-500 dark:text-gray-400'>
-        加载中...
+        {t('loading')}
       </div>
     );
   }
@@ -294,14 +296,14 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
       {/* 用户统计 */}
       <div>
         <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
-          用户统计
+          {t('adminUserStats')}
         </h4>
         <div className='p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
           <div className='text-2xl font-bold text-green-800 dark:text-green-300'>
             {config.UserConfig.Users.length}
           </div>
           <div className='text-sm text-green-600 dark:text-green-400'>
-            总用户数
+            {t('adminTotalUsers')}
           </div>
         </div>
       </div>
@@ -309,7 +311,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
       {/* 注册设置 */}
       <div>
         <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
-          注册设置
+          {t('adminRegisterSettings')}
         </h4>
         <div className='flex items-center justify-between'>
           <label
@@ -317,15 +319,15 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
               isD1Storage || isUpstashStorage ? 'opacity-50' : ''
             }`}
           >
-            允许新用户注册
+            {t('adminAllowRegister')}
             {isD1Storage && (
               <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-                (D1 环境下请通过环境变量修改)
+                {t('adminD1EnvNote')}
               </span>
             )}
             {isUpstashStorage && (
               <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-                (Upstash 环境下请通过环境变量修改)
+                {t('adminUpstashEnvNote')}
               </span>
             )}
           </label>
@@ -361,7 +363,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
       <div>
         <div className='flex items-center justify-between mb-3'>
           <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-            用户列表
+            {t('adminUserList')}
           </h4>
           <button
             onClick={() => {
@@ -373,7 +375,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
             }}
             className='px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors'
           >
-            {showAddUserForm ? '取消' : '添加用户'}
+            {showAddUserForm ? t('cancel') : t('adminAddUser')}
           </button>
         </div>
 
@@ -383,7 +385,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
             <div className='flex flex-col sm:flex-row gap-4 sm:gap-3'>
               <input
                 type='text'
-                placeholder='用户名'
+                placeholder={t('username')}
                 value={newUser.username}
                 onChange={(e) =>
                   setNewUser((prev) => ({ ...prev, username: e.target.value }))
@@ -392,7 +394,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
               />
               <input
                 type='password'
-                placeholder='密码'
+                placeholder={t('adminPassword')}
                 value={newUser.password}
                 onChange={(e) =>
                   setNewUser((prev) => ({ ...prev, password: e.target.value }))
@@ -404,7 +406,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                 disabled={!newUser.username || !newUser.password}
                 className='w-full sm:w-auto px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg transition-colors'
               >
-                添加
+                {t('adminAdd')}
               </button>
             </div>
           </div>
@@ -414,19 +416,19 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
         {showChangePasswordForm && (
           <div className='mb-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700'>
             <h5 className='text-sm font-medium text-blue-800 dark:text-blue-300 mb-3'>
-              修改用户密码
+              {t('adminChangePassword')}
             </h5>
             <div className='flex flex-col sm:flex-row gap-4 sm:gap-3'>
               <input
                 type='text'
-                placeholder='用户名'
+                placeholder={t('username')}
                 value={changePasswordUser.username}
                 disabled
                 className='flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 cursor-not-allowed'
               />
               <input
                 type='password'
-                placeholder='新密码'
+                placeholder={t('adminNewPassword')}
                 value={changePasswordUser.password}
                 onChange={(e) =>
                   setChangePasswordUser((prev) => ({
@@ -441,7 +443,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                 disabled={!changePasswordUser.password}
                 className='w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white rounded-lg transition-colors'
               >
-                修改密码
+                {t('adminChangePassword')}
               </button>
               <button
                 onClick={() => {
@@ -450,7 +452,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                 }}
                 className='w-full sm:w-auto px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors'
               >
-                取消
+                {t('cancel')}
               </button>
             </div>
           </div>
@@ -465,25 +467,25 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                   scope='col'
                   className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'
                 >
-                  用户名
+                  {t('username')}
                 </th>
                 <th
                   scope='col'
                   className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'
                 >
-                  角色
+                  {t('adminRole')}
                 </th>
                 <th
                   scope='col'
                   className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'
                 >
-                  状态
+                  {t('adminStatus')}
                 </th>
                 <th
                   scope='col'
                   className='px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'
                 >
-                  操作
+                  {t('adminActions')}
                 </th>
               </tr>
             </thead>
@@ -540,10 +542,10 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                             }`}
                           >
                             {user.role === 'owner'
-                              ? '站长'
+                              ? t('adminRoleOwner')
                               : user.role === 'admin'
-                              ? '管理员'
-                              : '普通用户'}
+                              ? t('adminRoleAdmin')
+                              : t('adminRoleUser')}
                           </span>
                         </td>
                         <td className='px-6 py-4 whitespace-nowrap'>
@@ -554,7 +556,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                                 : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-300'
                             }`}
                           >
-                            {!user.banned ? '正常' : '已封禁'}
+                            {!user.banned ? t('adminStatusNormal') : t('adminStatusBanned')}
                           </span>
                         </td>
                         <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
@@ -566,7 +568,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                               }
                               className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 dark:text-blue-200 transition-colors'
                             >
-                              修改密码
+                              {t('adminChangePassword')}
                             </button>
                           )}
                           {canOperate && (
@@ -577,7 +579,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                                   onClick={() => handleSetAdmin(user.username)}
                                   className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 hover:bg-purple-200 dark:bg-purple-900/40 dark:hover:bg-purple-900/60 dark:text-purple-200 transition-colors'
                                 >
-                                  设为管理
+                                  {t('adminSetAdmin')}
                                 </button>
                               )}
                               {user.role === 'admin' && (
@@ -587,7 +589,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                                   }
                                   className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-700/40 dark:hover:bg-gray-700/60 dark:text-gray-200 transition-colors'
                                 >
-                                  取消管理
+                                  {t('adminCancelAdmin')}
                                 </button>
                               )}
                               {user.role !== 'owner' &&
@@ -596,7 +598,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                                     onClick={() => handleBanUser(user.username)}
                                     className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-900/40 dark:hover:bg-red-900/60 dark:text-red-300 transition-colors'
                                   >
-                                    封禁
+                                    {t('adminBan')}
                                   </button>
                                 ) : (
                                   <button
@@ -605,7 +607,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                                     }
                                     className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/40 dark:hover:bg-green-900/60 dark:text-green-300 transition-colors'
                                   >
-                                    解封
+                                    {t('adminUnban')}
                                   </button>
                                 ))}
                             </>
@@ -616,7 +618,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
                               onClick={() => handleDeleteUser(user.username)}
                               className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 transition-colors'
                             >
-                              删除用户
+                              {t('adminDeleteUser')}
                             </button>
                           )}
                         </td>
@@ -641,6 +643,7 @@ const VideoSourceConfig = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
+  const { t } = useLanguage();
   const [sources, setSources] = useState<DataSource[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [orderChanged, setOrderChanged] = useState(false);
@@ -688,13 +691,13 @@ const VideoSourceConfig = ({
 
       if (!resp.ok) {
         const data = await resp.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${resp.status}`);
+        throw new Error(data.error || `${t('adminOpFailed')}: ${resp.status}`);
       }
 
       // 成功后刷新配置
       await refreshConfig();
     } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败');
+      showError(err instanceof Error ? err.message : t('adminOpFailed'), t);
       throw err; // 向上抛出方便调用处判断
     }
   };
@@ -809,7 +812,7 @@ const VideoSourceConfig = ({
                 : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-300'
             }`}
           >
-            {!source.disabled ? '启用中' : '已禁用'}
+            {!source.disabled ? t('adminEnabled') : t('adminDisabled')}
           </span>
         </td>
         <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
@@ -821,14 +824,14 @@ const VideoSourceConfig = ({
                 : 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/60'
             } transition-colors`}
           >
-            {!source.disabled ? '禁用' : '启用'}
+            {!source.disabled ? t('adminDisable') : t('adminEnable')}
           </button>
           {source.from !== 'config' && (
             <button
               onClick={() => handleDelete(source.key)}
               className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-700/40 dark:hover:bg-gray-700/60 dark:text-gray-200 transition-colors'
             >
-              删除
+              {t('adminDelete')}
             </button>
           )}
         </td>
@@ -839,7 +842,7 @@ const VideoSourceConfig = ({
   if (!config) {
     return (
       <div className='text-center text-gray-500 dark:text-gray-400'>
-        加载中...
+        {t('loading')}
       </div>
     );
   }
@@ -849,13 +852,13 @@ const VideoSourceConfig = ({
       {/* 添加视频源表单 */}
       <div className='flex items-center justify-between'>
         <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-          视频源列表
+          {t('adminSourceList')}
         </h4>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
           className='px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors'
         >
-          {showAddForm ? '取消' : '添加视频源'}
+          {showAddForm ? t('cancel') : t('adminAddSource')}
         </button>
       </div>
 
@@ -864,7 +867,7 @@ const VideoSourceConfig = ({
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
             <input
               type='text'
-              placeholder='名称'
+              placeholder={t('adminName')}
               value={newSource.name}
               onChange={(e) =>
                 setNewSource((prev) => ({ ...prev, name: e.target.value }))
@@ -882,7 +885,7 @@ const VideoSourceConfig = ({
             />
             <input
               type='text'
-              placeholder='API 地址'
+              placeholder={t('adminApiAddress')}
               value={newSource.api}
               onChange={(e) =>
                 setNewSource((prev) => ({ ...prev, api: e.target.value }))
@@ -891,7 +894,7 @@ const VideoSourceConfig = ({
             />
             <input
               type='text'
-              placeholder='Detail 地址（选填）'
+              placeholder={t('adminDetailAddressOptional')}
               value={newSource.detail}
               onChange={(e) =>
                 setNewSource((prev) => ({ ...prev, detail: e.target.value }))
@@ -905,7 +908,7 @@ const VideoSourceConfig = ({
               disabled={!newSource.name || !newSource.key || !newSource.api}
               className='w-full sm:w-auto px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg transition-colors'
             >
-              添加
+              {t('adminAdd')}
             </button>
           </div>
         </div>
@@ -918,22 +921,22 @@ const VideoSourceConfig = ({
             <tr>
               <th className='w-8' />
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                名称
+                {t('adminName')}
               </th>
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                 Key
               </th>
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                API 地址
+                {t('adminApiAddress')}
               </th>
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                Detail 地址
+                {t('adminDetailAddress')}
               </th>
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                状态
+                {t('adminStatus')}
               </th>
               <th className='px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                操作
+                {t('adminActions')}
               </th>
             </tr>
           </thead>
@@ -965,7 +968,7 @@ const VideoSourceConfig = ({
             onClick={handleSaveOrder}
             className='px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors'
           >
-            保存排序
+            {t('adminSaveOrder')}
           </button>
         </div>
       )}
@@ -981,6 +984,7 @@ const CategoryConfig = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<CustomCategory[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [orderChanged, setOrderChanged] = useState(false);
@@ -1035,13 +1039,13 @@ const CategoryConfig = ({
 
       if (!resp.ok) {
         const data = await resp.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${resp.status}`);
+        throw new Error(data.error || `${t('adminOpFailed')}: ${resp.status}`);
       }
 
       // 成功后刷新配置
       await refreshConfig();
     } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败');
+      showError(err instanceof Error ? err.message : t('adminOpFailed'), t);
       throw err; // 向上抛出方便调用处判断
     }
   };
@@ -1149,7 +1153,7 @@ const CategoryConfig = ({
                 : 'bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-300'
             }`}
           >
-            {category.type === 'movie' ? '电影' : '电视剧'}
+            {category.type === 'movie' ? t('movie') : t('tvSeries')}
           </span>
         </td>
         <td
@@ -1166,7 +1170,7 @@ const CategoryConfig = ({
                 : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-300'
             }`}
           >
-            {!category.disabled ? '启用中' : '已禁用'}
+            {!category.disabled ? t('adminEnabled') : t('adminDisabled')}
           </span>
         </td>
         <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
@@ -1185,14 +1189,14 @@ const CategoryConfig = ({
                 : 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/60'
             } transition-colors`}
           >
-            {!category.disabled ? '禁用' : '启用'}
+            {!category.disabled ? t('adminDisable') : t('adminEnable')}
           </button>
           {category.from !== 'config' && !isD1Storage && !isUpstashStorage && (
             <button
               onClick={() => handleDelete(category.query, category.type)}
               className='inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-700/40 dark:hover:bg-gray-700/60 dark:text-gray-200 transition-colors'
             >
-              删除
+              {t('adminDelete')}
             </button>
           )}
         </td>
@@ -1203,7 +1207,7 @@ const CategoryConfig = ({
   if (!config) {
     return (
       <div className='text-center text-gray-500 dark:text-gray-400'>
-        加载中...
+        {t('loading')}
       </div>
     );
   }
@@ -1213,15 +1217,15 @@ const CategoryConfig = ({
       {/* 添加分类表单 */}
       <div className='flex items-center justify-between'>
         <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
-          自定义分类列表
+          {t('adminCustomCategoryList')}
           {isD1Storage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (D1 环境下请通过配置文件修改)
+              {t('adminD1ConfigNote')}
             </span>
           )}
           {isUpstashStorage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (Upstash 环境下请通过配置文件修改)
+              {t('adminUpstashConfigNote')}
             </span>
           )}
         </h4>
@@ -1236,7 +1240,7 @@ const CategoryConfig = ({
               : 'bg-green-600 hover:bg-green-700 text-white'
           }`}
         >
-          {showAddForm ? '取消' : '添加分类'}
+          {showAddForm ? t('cancel') : t('adminAddCategory')}
         </button>
       </div>
 
@@ -1245,7 +1249,7 @@ const CategoryConfig = ({
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
             <input
               type='text'
-              placeholder='分类名称'
+              placeholder={t('adminCategoryName')}
               value={newCategory.name}
               onChange={(e) =>
                 setNewCategory((prev) => ({ ...prev, name: e.target.value }))
@@ -1262,12 +1266,12 @@ const CategoryConfig = ({
               }
               className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
             >
-              <option value='movie'>电影</option>
-              <option value='tv'>电视剧</option>
+              <option value='movie'>{t('movie')}</option>
+              <option value='tv'>{t('tvSeries')}</option>
             </select>
             <input
               type='text'
-              placeholder='搜索关键词'
+              placeholder={t('adminSearchKeyword')}
               value={newCategory.query}
               onChange={(e) =>
                 setNewCategory((prev) => ({ ...prev, query: e.target.value }))
@@ -1281,7 +1285,7 @@ const CategoryConfig = ({
               disabled={!newCategory.name || !newCategory.query}
               className='w-full sm:w-auto px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg transition-colors'
             >
-              添加
+              {t('adminAdd')}
             </button>
           </div>
         </div>
@@ -1294,19 +1298,19 @@ const CategoryConfig = ({
             <tr>
               <th className='w-8' />
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                分类名称
+                {t('adminCategoryName')}
               </th>
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                类型
+                {t('adminType')}
               </th>
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                搜索关键词
+                {t('adminSearchKeyword')}
               </th>
               <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                状态
+                {t('adminStatus')}
               </th>
               <th className='px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
-                操作
+                {t('adminActions')}
               </th>
             </tr>
           </thead>
@@ -1341,7 +1345,7 @@ const CategoryConfig = ({
             onClick={handleSaveOrder}
             className='px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors'
           >
-            保存排序
+            {t('adminSaveOrder')}
           </button>
         </div>
       )}
@@ -1351,6 +1355,7 @@ const CategoryConfig = ({
 
 // 新增站点配置组件
 const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
+  const { t } = useLanguage();
   const [siteSettings, setSiteSettings] = useState<SiteConfig>({
     SiteName: '',
     Announcement: '',
@@ -1394,12 +1399,12 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
 
       if (!resp.ok) {
         const data = await resp.json().catch(() => ({}));
-        throw new Error(data.error || `保存失败: ${resp.status}`);
+        throw new Error(data.error || `${t('adminSaveFailed')}: ${resp.status}`);
       }
 
-      showSuccess('保存成功, 请刷新页面');
+      showSuccess(t('adminSaveSuccessRefresh'), t);
     } catch (err) {
-      showError(err instanceof Error ? err.message : '保存失败');
+      showError(err instanceof Error ? err.message : t('adminSaveFailed'), t);
     } finally {
       setSaving(false);
     }
@@ -1408,7 +1413,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
   if (!config) {
     return (
       <div className='text-center text-gray-500 dark:text-gray-400'>
-        加载中...
+        {t('loading')}
       </div>
     );
   }
@@ -1422,15 +1427,15 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
             isD1Storage || isUpstashStorage ? 'opacity-50' : ''
           }`}
         >
-          站点名称
+          {t('adminSiteName')}
           {isD1Storage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (D1 环境下请通过环境变量修改)
+              {t('adminD1EnvNote')}
             </span>
           )}
           {isUpstashStorage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (Upstash 环境下请通过环境变量修改)
+              {t('adminUpstashEnvNote')}
             </span>
           )}
         </label>
@@ -1458,15 +1463,15 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
             isD1Storage || isUpstashStorage ? 'opacity-50' : ''
           }`}
         >
-          站点公告
+          {t('adminSiteAnnouncement')}
           {isD1Storage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (D1 环境下请通过环境变量修改)
+              {t('adminD1EnvNote')}
             </span>
           )}
           {isUpstashStorage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (Upstash 环境下请通过环境变量修改)
+              {t('adminUpstashEnvNote')}
             </span>
           )}
         </label>
@@ -1493,7 +1498,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
       {/* 搜索接口可拉取最大页数 */}
       <div>
         <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-          搜索接口可拉取最大页数
+          {t('adminSearchMaxPage')}
         </label>
         <input
           type='number'
@@ -1512,7 +1517,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
       {/* 站点接口缓存时间 */}
       <div>
         <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-          站点接口缓存时间（秒）
+          {t('adminCacheTimeSeconds')}
         </label>
         <input
           type='number'
@@ -1535,21 +1540,21 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
             isD1Storage || isUpstashStorage ? 'opacity-50' : ''
           }`}
         >
-          图片代理前缀
+          {t('adminImageProxyPrefix')}
           {isD1Storage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (D1 环境下请通过环境变量修改)
+              {t('adminD1EnvNote')}
             </span>
           )}
           {isUpstashStorage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (Upstash 环境下请通过环境变量修改)
+              {t('adminUpstashEnvNote')}
             </span>
           )}
         </label>
         <input
           type='text'
-          placeholder='例如: https://imageproxy.example.com/?url='
+          placeholder={t('adminImageProxyExample')}
           value={siteSettings.ImageProxy}
           onChange={(e) =>
             !isD1Storage &&
@@ -1567,7 +1572,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
           }`}
         />
         <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-          用于代理图片访问，解决跨域或访问限制问题。留空则不使用代理。
+          {t('adminImageProxyHint')}
         </p>
       </div>
 
@@ -1578,21 +1583,21 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
             isD1Storage || isUpstashStorage ? 'opacity-50' : ''
           }`}
         >
-          豆瓣代理地址
+          {t('adminDoubanProxy')}
           {isD1Storage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (D1 环境下请通过环境变量修改)
+              {t('adminD1EnvNote')}
             </span>
           )}
           {isUpstashStorage && (
             <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-              (Upstash 环境下请通过环境变量修改)
+              {t('adminUpstashEnvNote')}
             </span>
           )}
         </label>
         <input
           type='text'
-          placeholder='例如: https://proxy.example.com/fetch?url='
+          placeholder={t('adminDoubanProxyExample')}
           value={siteSettings.DoubanProxy}
           onChange={(e) =>
             !isD1Storage &&
@@ -1610,7 +1615,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
           }`}
         />
         <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-          用于代理豆瓣数据访问，解决跨域或访问限制问题。留空则使用服务端API。
+          {t('adminDoubanProxyHint')}
         </p>
       </div>
 
@@ -1622,15 +1627,15 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
               isD1Storage || isUpstashStorage ? 'opacity-50' : ''
             }`}
           >
-            禁用黄色过滤器
+            {t('adminDisableYellowFilter')}
             {isD1Storage && (
               <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-                (D1 环境下请通过环境变量修改)
+                {t('adminD1EnvNote')}
               </span>
             )}
             {isUpstashStorage && (
               <span className='ml-2 text-xs text-gray-500 dark:text-gray-400'>
-                (Upstash 环境下请通过环境变量修改)
+                {t('adminUpstashEnvNote')}
               </span>
             )}
           </label>
@@ -1665,7 +1670,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
           </button>
         </div>
         <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-          禁用黄色内容的过滤功能，允许显示所有内容。
+          {t('adminDisableYellowFilterHint')}
         </p>
       </div>
 
@@ -1680,7 +1685,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
               : 'bg-green-600 hover:bg-green-700'
           } text-white rounded-lg transition-colors`}
         >
-          {saving ? '保存中…' : '保存'}
+          {saving ? t('adminSaving') : t('adminSave')}
         </button>
       </div>
     </div>
@@ -1688,6 +1693,11 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
 };
 
 function AdminPageClient() {
+  const { t } = useLanguage();
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  });
   const [config, setConfig] = useState<AdminConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1712,15 +1722,22 @@ function AdminPageClient() {
 
       if (!response.ok) {
         const data = (await response.json()) as any;
-        throw new Error(`获取配置失败: ${data.error}`);
+        throw new Error(
+          data.error
+            ? `${tRef.current('adminFetchConfigFailed')}: ${data.error}`
+            : tRef.current('adminFetchConfigFailed'),
+        );
       }
 
       const data = (await response.json()) as AdminConfigResult;
       setConfig(data.Config);
       setRole(data.Role);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '获取配置失败';
-      showError(msg);
+      const msg =
+        err instanceof Error
+          ? err.message
+          : tRef.current('adminFetchConfigFailed');
+      showError(msg, tRef.current);
       setError(msg);
     } finally {
       if (showLoading) {
@@ -1745,23 +1762,23 @@ function AdminPageClient() {
   // 新增: 重置配置处理函数
   const handleResetConfig = async () => {
     const { isConfirmed } = await Swal.fire({
-      title: '确认重置配置',
-      text: '此操作将重置用户封禁和管理员设置、自定义视频源，站点配置将重置为默认值，是否继续？',
+      title: t('adminConfirmResetConfig'),
+      text: t('adminResetConfigText'),
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: '确认',
-      cancelButtonText: '取消',
+      confirmButtonText: t('confirm'),
+      cancelButtonText: t('cancel'),
     });
     if (!isConfirmed) return;
 
     try {
       const response = await fetch(`/api/admin/reset`);
       if (!response.ok) {
-        throw new Error(`重置失败: ${response.status}`);
+        throw new Error(`${t('adminResetFailed')}: ${response.status}`);
       }
-      showSuccess('重置成功，请刷新页面！');
+      showSuccess(t('adminResetSuccess'), t);
     } catch (err) {
-      showError(err instanceof Error ? err.message : '重置失败');
+      showError(err instanceof Error ? err.message : t('adminResetFailed'), t);
     }
   };
 
@@ -1771,7 +1788,7 @@ function AdminPageClient() {
         <div className='px-2 sm:px-10 py-4 sm:py-8'>
           <div className='max-w-[95%] mx-auto'>
             <h1 className='text-2xl font-bold text-gray-900 dark:text-gray-100 mb-8'>
-              管理员设置
+              {t('adminTitle')}
             </h1>
             <div className='space-y-4'>
               {Array.from({ length: 3 }).map((_, index) => (
@@ -1799,21 +1816,21 @@ function AdminPageClient() {
           {/* 标题 + 重置配置按钮 */}
           <div className='flex items-center gap-2 mb-8'>
             <h1 className='text-2xl font-bold text-gray-900 dark:text-gray-100'>
-              管理员设置
+              {t('adminTitle')}
             </h1>
             {config && role === 'owner' && (
               <button
                 onClick={handleResetConfig}
                 className='px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded-md transition-colors'
               >
-                重置配置
+                {t('adminResetConfig')}
               </button>
             )}
           </div>
 
           {/* 站点配置标签 */}
           <CollapsibleTab
-            title='站点配置'
+            title={t('adminSiteConfig')}
             icon={
               <Settings
                 size={20}
@@ -1829,7 +1846,7 @@ function AdminPageClient() {
           <div className='space-y-4'>
             {/* 用户配置标签 */}
             <CollapsibleTab
-              title='用户配置'
+              title={t('adminUserConfig')}
               icon={
                 <Users size={20} className='text-gray-600 dark:text-gray-400' />
               }
@@ -1845,7 +1862,7 @@ function AdminPageClient() {
 
             {/* 视频源配置标签 */}
             <CollapsibleTab
-              title='视频源配置'
+              title={t('adminSourceConfig')}
               icon={
                 <Video size={20} className='text-gray-600 dark:text-gray-400' />
               }
@@ -1857,7 +1874,7 @@ function AdminPageClient() {
 
             {/* 分类配置标签 */}
             <CollapsibleTab
-              title='分类配置'
+              title={t('adminCategoryConfig')}
               icon={
                 <FolderOpen
                   size={20}
@@ -1873,7 +1890,7 @@ function AdminPageClient() {
             {/* 系统维护标签 (仅站长可见) */}
             {role === 'owner' && (
               <CollapsibleTab
-                title='系统维护'
+                title={t('adminSystemMaintenance')}
                 icon={
                   <Shield size={20} className='text-gray-600 dark:text-gray-400' />
                 }
@@ -1892,22 +1909,23 @@ function AdminPageClient() {
 
 // 系统维护组件
 const SystemMaintenance = ({ role }: { role: string | null }) => {
+  const { t } = useLanguage();
   if (role !== 'owner') return null;
 
   const handleClean = async (type: 'history' | 'favorites' | 'all') => {
     const texts = {
-      history: '播放记录和搜索历史',
-      favorites: '所有用户收藏',
-      all: '全站所有用户数据（不包括用户账号）'
+      history: t('adminCleanHistoryTarget'),
+      favorites: t('adminCleanFavoritesTarget'),
+      all: t('adminCleanAllTarget'),
     };
     
     const { isConfirmed } = await Swal.fire({
-      title: '确认清理',
-      text: `确定要清理${texts[type]}吗？此操作不可恢复！`,
+      title: t('adminConfirmClean'),
+      text: t('adminCleanConfirm').replace('{target}', texts[type]),
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: '确定清理',
-      cancelButtonText: '取消',
+      confirmButtonText: t('adminConfirmCleanButton'),
+      cancelButtonText: t('cancel'),
       confirmButtonColor: '#dc2626',
     });
 
@@ -1920,21 +1938,21 @@ const SystemMaintenance = ({ role }: { role: string | null }) => {
         body: JSON.stringify({ type }),
       });
 
-      if (!res.ok) throw new Error('操作失败');
-      showSuccess('清理成功');
+      if (!res.ok) throw new Error(t('adminOpFailed'));
+      showSuccess(t('adminCleanSuccess'), t);
     } catch (err) {
-      showError('清理失败，请检查后端支持');
+      showError(t('adminCleanFailed'), t);
     }
   };
 
   const handleResetConfig = async () => {
     const { isConfirmed } = await Swal.fire({
-      title: '重置系统配置',
-      text: '确定要将所有站点配置、视频源和分类恢复到初始状态吗？用户数据将被保留。',
+      title: t('adminResetSystemConfig'),
+      text: t('adminResetSystemConfigText'),
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: '确定重置',
-      cancelButtonText: '取消',
+      confirmButtonText: t('adminConfirmResetButton'),
+      cancelButtonText: t('cancel'),
       confirmButtonColor: '#dc2626',
     });
 
@@ -1942,11 +1960,11 @@ const SystemMaintenance = ({ role }: { role: string | null }) => {
 
     try {
       const res = await fetch('/api/admin/reset');
-      if (!res.ok) throw new Error('重置失败');
-      showSuccess('配置已重置，正在刷新...');
+      if (!res.ok) throw new Error(t('adminResetFailed'));
+      showSuccess(t('adminConfigResetRefreshing'), t);
       setTimeout(() => window.location.reload(), 1500);
     } catch (err) {
-      showError('操作失败');
+      showError(t('adminOpFailed'), t);
     }
   };
 
@@ -1954,32 +1972,32 @@ const SystemMaintenance = ({ role }: { role: string | null }) => {
     <div className='space-y-6'>
       <div className='bg-red-50 dark:bg-red-900/10 p-4 rounded-lg border border-red-200 dark:border-red-900/30'>
         <h4 className='text-red-800 dark:text-red-400 font-bold mb-4 flex items-center gap-2'>
-          <Shield size={18} /> 危险操作区 (仅站长可见)
+          <Shield size={18} /> {t('adminDangerZone')}
         </h4>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
           <button
             onClick={() => handleClean('history')}
             className='px-4 py-3 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800 text-red-600 rounded-xl hover:bg-red-50 transition-colors text-sm font-medium'
           >
-            清理全站播放记录
+            {t('adminCleanHistory')}
           </button>
           <button
             onClick={() => handleClean('favorites')}
             className='px-4 py-3 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800 text-red-600 rounded-xl hover:bg-red-50 transition-colors text-sm font-medium'
           >
-            清理全站收藏夹
+            {t('adminCleanFavorites')}
           </button>
           <button
             onClick={handleResetConfig}
             className='px-4 py-3 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-800 text-orange-600 rounded-xl hover:bg-orange-50 transition-colors text-sm font-medium'
           >
-            重置系统配置
+            {t('adminResetSystemConfig')}
           </button>
           <button
             onClick={() => handleClean('all')}
             className='px-4 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors text-sm font-medium shadow-md'
           >
-            清理全站用户内容 (极危险)
+            {t('adminCleanAll')}
           </button>
         </div>
       </div>
