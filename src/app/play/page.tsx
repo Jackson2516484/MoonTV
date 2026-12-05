@@ -30,6 +30,7 @@ import AIComments from '@/components/AIComments';
 import PageLayout from '@/components/PageLayout';
 
 import CastModal from '@/components/CastModal';
+import SleepTimerModal from '@/components/SleepTimerModal';
 import { getLiveCastProxyUrl, toAbsoluteUrl } from '@/lib/dlna';
 import {
   downloadDirect,
@@ -46,6 +47,14 @@ declare global {
     hls?: any;
   }
 }
+
+// 后台播放 / 定时关闭：控制栏图标（art-icon 风格 inline SVG）
+const BG_PLAY_ICON_OFF =
+  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+const BG_PLAY_ICON_ON =
+  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+const SLEEP_TIMER_ICON =
+  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 
 function PlayPageClient() {
   const router = useRouter();
@@ -76,6 +85,43 @@ function PlayPageClient() {
     null,
   );
   const [castOpen, setCastOpen] = useState(false);
+
+  // 后台播放：控制栏开关，状态存 localStorage，刷新后保持。
+  // 开启后页面隐藏（切后台/锁屏）时不暂停视频，音频继续播；
+  // 本页本来就没有 visibilitychange 暂停逻辑，只有保存进度的监听，
+  // 所以开启后什么都不用跳过，video 保持正常播放即可。
+  const BACKGROUND_PLAY_KEY = 'moontv_background_play';
+  const [backgroundPlay, setBackgroundPlay] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem(BACKGROUND_PLAY_KEY) === 'true';
+    }
+    return false;
+  });
+  const backgroundPlayRef = useRef(backgroundPlay);
+  // 定时关闭：结束时间戳（墙钟），存 localStorage，刷新后未到时间就恢复倒计时
+  const SLEEP_TIMER_KEY = 'moontv_sleep_timer_end';
+  const [sleepTimerEnd, setSleepTimerEnd] = useState<number | null>(() => {
+    if (typeof window !== 'undefined') {
+      const v = Number(localStorage.getItem(SLEEP_TIMER_KEY));
+      if (v > Date.now()) return v;
+      if (v) localStorage.removeItem(SLEEP_TIMER_KEY);
+    }
+    return null;
+  });
+  const [sleepRemainingMs, setSleepRemainingMs] = useState<number | null>(
+    null,
+  );
+  const [sleepTimerOpen, setSleepTimerOpen] = useState(false);
+  // 定时到时提示（toast 方式：error 是全屏错误页，不能用来做提示）
+  const [sleepTimerTip, setSleepTimerTip] = useState<string | null>(null);
+  const sleepRemainingMsRef = useRef<number | null>(null);
+  // 定时已到：切集时新播的集也要立刻暂停（兜底，见 canplay 处理）
+  const sleepTimerFiredRef = useRef(false);
+  // 后台切集时自动播放被浏览器拦下过：回到前台时重试
+  const autoPlayBlockedRef = useRef(false);
+  // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
+  const bgPlayControlElRef = useRef<HTMLElement | null>(null);
+  const sleepControlElRef = useRef<HTMLElement | null>(null);
 
   // 跳过片头片尾配置
   const [skipConfig, setSkipConfig] = useState({
@@ -1094,6 +1140,32 @@ function PlayPageClient() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
         saveCurrentPlayProgress();
+      } else if (document.visibilityState === 'visible') {
+        // 后台切集时自动播放被浏览器拦下过：回到前台再试一次
+        if (
+          autoPlayBlockedRef.current &&
+          backgroundPlayRef.current &&
+          !sleepTimerFiredRef.current &&
+          artPlayerRef.current &&
+          artPlayerRef.current.paused
+        ) {
+          try {
+            const p = artPlayerRef.current.play() as unknown;
+            if (p && typeof (p as Promise<void>).then === 'function') {
+              (p as Promise<void>)
+                .then(() => {
+                  autoPlayBlockedRef.current = false;
+                })
+                .catch(() => {
+                  /* 仍被拦，下次回来再试 */
+                });
+            } else {
+              autoPlayBlockedRef.current = false;
+            }
+          } catch {
+            /* ignore */
+          }
+        }
       }
     };
 
@@ -1482,6 +1554,32 @@ function PlayPageClient() {
               handleDownload();
             },
           },
+          {
+            position: 'left',
+            index: 16,
+            html: BG_PLAY_ICON_OFF,
+            tooltip: t('backgroundPlayOff'),
+            mounted: (el: HTMLElement) => {
+              bgPlayControlElRef.current = el;
+              syncBgPlayControl();
+            },
+            click: function () {
+              toggleBackgroundPlay();
+            },
+          },
+          {
+            position: 'left',
+            index: 17,
+            html: SLEEP_TIMER_ICON,
+            tooltip: t('sleepTimer'),
+            mounted: (el: HTMLElement) => {
+              sleepControlElRef.current = el;
+              syncSleepControl();
+            },
+            click: function () {
+              setSleepTimerOpen(true);
+            },
+          },
         ],
       });
 
@@ -1534,6 +1632,32 @@ function PlayPageClient() {
 
         // 隐藏换源加载状态
         setIsVideoLoading(false);
+
+        // 睡眠定时已到：切集后新一集不要自动播起来，立刻暂停
+        if (sleepTimerFiredRef.current) {
+          try {
+            artPlayerRef.current.pause();
+          } catch {
+            /* ignore */
+          }
+        } else if (
+          backgroundPlayRef.current &&
+          artPlayerRef.current.paused
+        ) {
+          // 后台播放时切集：新播放器 autoplay 理论上会自动播，但页面
+          // 隐藏时浏览器可能拦下自动播放；这里再显式 play 一次，
+          // 失败就记下来，回到前台时重试（见 visibilitychange）。
+          try {
+            const p = artPlayerRef.current.play() as unknown;
+            if (p && typeof (p as Promise<void>).catch === 'function') {
+              (p as Promise<void>).catch(() => {
+                autoPlayBlockedRef.current = true;
+              });
+            }
+          } catch {
+            /* ignore */
+          }
+        }
       });
 
       // 监听视频时间更新事件，实现跳过片头片尾
@@ -1587,15 +1711,23 @@ function PlayPageClient() {
         }
       });
 
-      // 监听视频播放结束事件，自动播放下一集
+      // 监听视频播放结束事件，自动播放下一集（连续播放）
       artPlayerRef.current.on('video:ended', () => {
         const d = detailRef.current;
         const idx = currentEpisodeIndexRef.current;
         if (d && d.episodes && idx < d.episodes.length - 1) {
-          setTimeout(() => {
+          // 后台播放开启时：页面隐藏后 setTimeout 会被浏览器节流
+          // （最慢 1 分钟才跑一次），播完切集不能等它。ended 事件
+          // 本身不受节流影响，直接同步切集，立刻接下一集。
+          if (backgroundPlayRef.current) {
             setCurrentEpisodeIndex(idx + 1);
-          }, 1000);
+          } else {
+            setTimeout(() => {
+              setCurrentEpisodeIndex(idx + 1);
+            }, 1000);
+          }
         }
+        // 已经是最后一集：没有下一集，正常停下，不做特殊处理
       });
 
       artPlayerRef.current.on('video:timeupdate', () => {
@@ -1613,8 +1745,27 @@ function PlayPageClient() {
         }
       });
 
+      artPlayerRef.current.on('play', () => {
+        // 同步 Media Session 播放状态（锁屏显示“正在播放”）
+        try {
+          if (backgroundPlayRef.current && 'mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'playing';
+          }
+        } catch {
+          /* ignore */
+        }
+      });
+
       artPlayerRef.current.on('pause', () => {
         saveCurrentPlayProgress();
+        // 同步 Media Session 播放状态（锁屏显示“已暂停”）
+        try {
+          if (backgroundPlayRef.current && 'mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'paused';
+          }
+        } catch {
+          /* ignore */
+        }
       });
 
       if (artPlayerRef.current?.video) {
@@ -1884,6 +2035,242 @@ function PlayPageClient() {
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // 后台播放 + 定时关闭
+  // ---------------------------------------------------------------------------
+  // 剩余时间格式化：分:秒（例 24:59）
+  const formatSleepRemaining = (ms: number) => {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
+
+  // 刷新后台播放控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
+  // 元素的 aria-label，改它就能改悬停提示）
+  const syncBgPlayControl = () => {
+    const el = bgPlayControlElRef.current;
+    if (!el) return;
+    const on = backgroundPlayRef.current;
+    el.innerHTML = on ? BG_PLAY_ICON_ON : BG_PLAY_ICON_OFF;
+    el.setAttribute(
+      'aria-label',
+      on ? t('backgroundPlayOn') : t('backgroundPlayOff'),
+    );
+  };
+
+  // 刷新定时关闭控制按钮的 tooltip / 运行中小绿点
+  const syncSleepControl = () => {
+    const el = sleepControlElRef.current;
+    if (!el) return;
+    const remain = sleepRemainingMsRef.current;
+    el.setAttribute(
+      'aria-label',
+      remain != null
+        ? t('sleepTimerRunning').replace(
+            '{time}',
+            formatSleepRemaining(remain),
+          )
+        : t('sleepTimer'),
+    );
+    let dot = el.querySelector<HTMLElement>(':scope > .moontv-sleep-dot');
+    if (remain != null) {
+      if (!dot) {
+        dot = document.createElement('span');
+        dot.className = 'moontv-sleep-dot';
+        dot.style.cssText =
+          'position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:9999px;background:#22c55e;pointer-events:none;';
+        el.appendChild(dot);
+      }
+    } else if (dot) {
+      dot.remove();
+    }
+  };
+
+  // 后台播放开关：状态与 localStorage 的同步由下面的 effect 做
+  const toggleBackgroundPlay = () => {
+    setBackgroundPlay((prev) => !prev);
+  };
+
+  // 定时关闭：开始 / 取消
+  const startSleepTimer = (minutes: number) => {
+    const end = Date.now() + minutes * 60 * 1000;
+    sleepTimerFiredRef.current = false;
+    setSleepTimerEnd(end);
+    try {
+      localStorage.setItem(SLEEP_TIMER_KEY, String(end));
+    } catch {
+      /* ignore */
+    }
+    setSleepTimerOpen(false);
+  };
+  const cancelSleepTimer = () => {
+    sleepTimerFiredRef.current = false;
+    setSleepTimerEnd(null);
+    setSleepRemainingMs(null);
+    try {
+      localStorage.removeItem(SLEEP_TIMER_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // 后台播放开关变化：同步 ref + localStorage + 控制栏按钮
+  useEffect(() => {
+    backgroundPlayRef.current = backgroundPlay;
+    try {
+      localStorage.setItem(
+        BACKGROUND_PLAY_KEY,
+        backgroundPlay ? 'true' : 'false',
+      );
+    } catch {
+      /* ignore */
+    }
+    syncBgPlayControl();
+  }, [backgroundPlay]);
+
+  // 剩余时间变化：同步控制栏按钮 tooltip / 小绿点
+  useEffect(() => {
+    sleepRemainingMsRef.current = sleepRemainingMs;
+    syncSleepControl();
+  }, [sleepRemainingMs]);
+
+  // Media Session：后台播放开启时，把当前剧集交给系统媒体中心
+  // （锁屏 / 通知栏 / 蓝牙耳机都能看到标题、海报和播放控制）
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+      return;
+    }
+    const ms = navigator.mediaSession;
+    if (!backgroundPlay) {
+      try {
+        ms.metadata = null;
+      } catch {
+        /* ignore */
+      }
+      try {
+        ms.playbackState = 'none';
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    try {
+      const title =
+        totalEpisodes > 1
+          ? `${videoTitle || detail?.title || 'MoonTV'} - 第${
+              currentEpisodeIndex + 1
+            }集`
+          : videoTitle || detail?.title || 'MoonTV';
+      const poster = videoCover || detail?.poster || '';
+      ms.metadata = new MediaMetadata({
+        title,
+        artist: 'MoonTV',
+        artwork: poster
+          ? [
+              {
+                src: processImageUrl(poster),
+                sizes: '512x512',
+                type: 'image/jpeg',
+              },
+            ]
+          : [],
+      });
+    } catch {
+      /* ignore */
+    }
+    try {
+      ms.playbackState =
+        artPlayerRef.current && !artPlayerRef.current.paused
+          ? 'playing'
+          : 'paused';
+    } catch {
+      /* ignore */
+    }
+  }, [
+    backgroundPlay,
+    videoTitle,
+    detail,
+    currentEpisodeIndex,
+    totalEpisodes,
+    videoCover,
+  ]);
+
+  // Media Session 操作：锁屏 / 耳机上的播放、暂停、上一集、下一集。
+  // 不支持的浏览器（没有 mediaSession 或不支持某个操作）静默跳过。
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+      return;
+    }
+    if (!backgroundPlay) return;
+    const ms = navigator.mediaSession;
+    const setHandler = (action: MediaSessionAction, handler: () => void) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        /* ignore */
+      }
+    };
+    setHandler('play', () => {
+      artPlayerRef.current?.play();
+    });
+    setHandler('pause', () => {
+      artPlayerRef.current?.pause();
+    });
+    setHandler('nexttrack', () => {
+      handleNextEpisode();
+    });
+    setHandler('previoustrack', () => {
+      handlePreviousEpisode();
+    });
+    return () => {
+      (
+        ['play', 'pause', 'nexttrack', 'previoustrack'] as MediaSessionAction[]
+      ).forEach((action) => {
+        try {
+          ms.setActionHandler(action, null);
+        } catch {
+          /* ignore */
+        }
+      });
+    };
+  }, [backgroundPlay]);
+
+  // 定时关闭：1 秒轮询墙钟时间（setTimeout 在后台会被节流到 1 分钟，
+  // 只靠它到时可能拖很久；interval + Date.now() 对比才可靠）
+  useEffect(() => {
+    if (!sleepTimerEnd) {
+      setSleepRemainingMs(null);
+      return;
+    }
+    const tick = () => {
+      const remain = sleepTimerEnd - Date.now();
+      if (remain <= 0) {
+        setSleepTimerEnd(null);
+        setSleepRemainingMs(null);
+        try {
+          localStorage.removeItem(SLEEP_TIMER_KEY);
+        } catch {
+          /* ignore */
+        }
+        // 记下来：万一正好在切集，新播的集也要立刻暂停
+        sleepTimerFiredRef.current = true;
+        try {
+          artPlayerRef.current?.pause();
+        } catch {
+          /* ignore */
+        }
+        setSleepTimerTip(t('sleepTimerDone'));
+        window.setTimeout(() => setSleepTimerTip(null), 6000);
+        return;
+      }
+      setSleepRemainingMs(remain);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [sleepTimerEnd]);
+
   return (
     <PageLayout activePath='/play'>
       <div className='flex flex-col gap-3 py-4 px-5 lg:px-[3rem] 2xl:px-20'>
@@ -2137,6 +2524,13 @@ function PlayPageClient() {
           </div>
         )}
 
+        {/* 定时关闭到时提示（toast，不用 error 全屏页） */}
+        {sleepTimerTip && (
+          <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex items-center gap-2 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-sm px-4 py-2 shadow-lg'>
+            {sleepTimerTip}
+          </div>
+        )}
+
         {/* 下载完成：显示已保存的文件名 + 分享/保存入口 */}
         {downloadDone && (
           <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex flex-col gap-2 rounded-2xl bg-gray-900/95 dark:bg-gray-700/95 text-white text-sm px-4 py-3 shadow-lg w-[calc(100vw-2rem)] max-w-md'>
@@ -2183,6 +2577,15 @@ function PlayPageClient() {
           artPlayerRef.current?.video as HTMLVideoElement | undefined
         }
         buildCastTarget={buildCastTarget}
+      />
+
+      {/* 定时关闭弹窗 */}
+      <SleepTimerModal
+        open={sleepTimerOpen}
+        onClose={() => setSleepTimerOpen(false)}
+        remainingMs={sleepRemainingMs}
+        onStart={startSleepTimer}
+        onCancel={cancelSleepTimer}
       />
     </PageLayout>
   );
