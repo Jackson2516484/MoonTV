@@ -99,6 +99,11 @@ function PlayPageClient() {
   const autoPlayBlockedRef = useRef(false);
   // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
+  // [反向二分 R1] 画中画：控制栏按钮的 DOM + 是否正处于画中画状态 + 失败/不支持时的提示
+  const pipControlElRef = useRef<HTMLElement | null>(null);
+  const [pipActive, setPipActive] = useState(false);
+  const pipActiveRef = useRef(false);
+  const [pipTip, setPipTip] = useState<string | null>(null);
 
   // 跳过片头片尾配置
   const [skipConfig, setSkipConfig] = useState({
