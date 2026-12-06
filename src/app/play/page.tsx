@@ -69,60 +69,10 @@ const PIP_ICON_OFF =
 const PIP_ICON_ON =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#22c55e" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="#22c55e"/></svg></i>';
 
-// 视频代理：视频源 CDN 会按地区屏蔽（实测对云端地区返回 403，
-// 用户手机上也可能超时 / 被重置），浏览器直连不可靠。
-// 默认优先直连 CDN（用户手机上直连是通的，代理出口反而被
-// CDN 屏蔽）；直连不通时才走站内 /api/video-proxy 兜底，
-// 由服务端代取，浏览器只和本站说话。
-// NEXT_PUBLIC_VIDEO_PROXY 为空字符串时关闭代理（只直连）；
-// 未设置时默认开启 /api/video-proxy 作为兜底。
-const VIDEO_PROXY_BASE: string =
-  process.env.NEXT_PUBLIC_VIDEO_PROXY ?? '/api/video-proxy';
-
-// 把一个视频地址改写为经站内代理的地址；代理关闭、非 http(s)
-// 地址、或已经是代理地址时原样返回。
-function toVideoProxyUrl(url: string): string {
-  if (!VIDEO_PROXY_BASE || !url) return url;
-  if (!/^https?:\/\//i.test(url)) return url;
-  try {
-    const base =
-      typeof window !== 'undefined'
-        ? new URL(VIDEO_PROXY_BASE, window.location.href)
-        : new URL(VIDEO_PROXY_BASE, 'http://localhost');
-    const u =
-      typeof window !== 'undefined'
-        ? new URL(url, window.location.href)
-        : new URL(url, 'http://localhost');
-    // 已是代理地址：不再套一层
-    if (u.origin === base.origin && u.pathname === base.pathname) {
-      return url;
-    }
-  } catch {
-    // 解析失败：按原样处理
-  }
-  return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(url)}`;
-}
-
-// 判断一个地址是否已经是站内视频代理地址
-// （/api/video-proxy?url=...）。代理模式下 manifest 请求地址
-// 本身就是代理地址，loader 需要据此还原直连地址来恢复
-// response.url（供相对分片解析）。
-function isVideoProxyUrl(url: string): boolean {
-  if (!VIDEO_PROXY_BASE || !url) return false;
-  try {
-    const base =
-      typeof window !== 'undefined'
-        ? new URL(VIDEO_PROXY_BASE, window.location.href)
-        : new URL(VIDEO_PROXY_BASE, 'http://localhost');
-    const u =
-      typeof window !== 'undefined'
-        ? new URL(url, window.location.href)
-        : new URL(url, 'http://localhost');
-    return u.origin === base.origin && u.pathname === base.pathname;
-  } catch {
-    return false;
-  }
-}
+// [测试变体3：播放器创建路径已改回修复版 A 组] direct-first
+//（VIDEO_PROXY_BASE / toVideoProxyUrl / isVideoProxyUrl）已删。
+// 若变体3 不崩，第二元凶就在播放器创建路径里；若仍崩，
+// 播放器创建路径也无罪。
 
 function PlayPageClient() {
   const router = useRouter();
@@ -193,27 +143,9 @@ function PlayPageClient() {
   // video:canplay 在 HLS 缓冲波动时会反复触发，不能每次都调 play()，
   // 否则会在自动播放被拦下时对同一集重复发 play()（见 canplay 处理）。
   const bgAutoPlayTriedRef = useRef(false);
-  // 已知死源计数：同一视频地址的 manifest 已快速失败的次数。
-  // ArtPlayer 的 video:error 会重试 url（最多 5 次），每次重试都会
-  // 重新触发 customType 新建 Hls；达到阈值后不再新建 Hls，
-  // 改走原生 src 直接报错，避免对永久死源反复建 Hls。
-  const manifestFailRef = useRef<{ url: string; count: number }>({
-    url: '',
-    count: 0,
-  });
-  // 同一 URL 累计创建 Hls 的次数兜底（页面级，按 URL 区分）：
-  // ArtPlayer 的重连计数遇 canplay 就清零，销毁/重建循环实际
-  // 无界；同一 URL 累计超过 6 次就不再创建，直接报错，不建
-  // Hls、不 attachMedia，让无限循环变成可显示的报错页。
-  // 换了新 URL 重新计。
-  const hlsCreateCountRef = useRef<{ url: string; count: number }>({
-    url: '',
-    count: 0,
-  });
-  // 是否已成功加载过任一分片（当前集）：起播阶段分片就被封时
-  // （fragLoadError / keyLoadError 等），直接走快速失败；
-  // 一旦已加载过分片（播放曾经跑起来过），分片错误才走重试路径。
-  const hasLoadedFragRef = useRef(false);
+  // [测试变体3] manifestFailRef / hlsCreateCountRef /
+  // hasLoadedFragRef（fail-fast / Fix A）已删，播放器创建
+  // 路径改回修复版 A 组。
   // 本次播放的路由模式：由预检决定（直连优先、代理兜底），
   // 预检通过后立即写入，建播放器前已确定。
   // CustomHlsJsLoader 与 ensureVideoSource 按它决定本次请求
@@ -428,10 +360,7 @@ function PlayPageClient() {
             // 测速先直连、再代理：直连通就测直连速度（播放也走
             // 直连），直连不通才测代理；两边都不通该源直接淘汰。
             // 探针内部先预检，死源不会建 Hls。
-            const testResult = await getVideoResolutionFromM3u8(
-              episodeUrl,
-              toVideoProxyUrl(episodeUrl)
-            );
+            const testResult = await getVideoResolutionFromM3u8(episodeUrl);
 
             return {
               source,
@@ -623,31 +552,14 @@ function PlayPageClient() {
 
   const ensureVideoSource = (video: HTMLVideoElement | null, url: string) => {
     if (!video || !url) return;
-    // hls.js 托管的 video 不要追加 <source>：hls.destroy() 后
-    // 残留的 <source> 会让安卓 WebView 触发原生 HLS 加载，与
-    // hls.js 的 MediaSource 加载来回切换，几轮拆建拖垮媒体管线
-    // 导致整页崩溃。<source> 只对真正走原生播放（没有 hls.js
-    // 接管）时有用。
-    if (!video.hls) {
-      // <source> 是原生播放 / AirPlay 的回退路径，按预检选定的
-      // 模式走：代理模式才改写为代理地址，直连模式直接用原始
-      // 地址。toVideoProxyUrl 对已是代理地址的 URL 是幂等的
-      // （原样返回），所以代理模式下传已代理的地址也不会套两层。
-      const srcUrl =
-        playbackRouteRef.current.mode === 'proxy'
-          ? toVideoProxyUrl(url)
-          : url;
-      const sources = Array.from(video.getElementsByTagName('source'));
-      const existed = sources.some(
-        (s) => s.getAttribute('src') === srcUrl
-      );
-      if (!existed) {
-        // 移除旧的 source，保持唯一
-        sources.forEach((s) => s.remove());
-        const sourceEl = document.createElement('source');
-        sourceEl.src = srcUrl;
-        video.appendChild(sourceEl);
-      }
+    const sources = Array.from(video.getElementsByTagName('source'));
+    const existed = sources.some((s) => s.src === url);
+    if (!existed) {
+      // 移除旧的 source，保持唯一
+      sources.forEach((s) => s.remove());
+      const sourceEl = document.createElement('source');
+      sourceEl.src = url;
+      video.appendChild(sourceEl);
     }
 
     // 始终允许远程播放（AirPlay / Cast）
@@ -785,21 +697,6 @@ function PlayPageClient() {
       super(config);
       const load = this.load.bind(this);
       this.load = function (context: any, config: any, callbacks: any) {
-        // 只有代理模式才改写为代理地址：直连模式直接请求原始
-        // 地址（用户手机上直连是通的，代理出口反而被 CDN 屏蔽）。
-        // 代理模式下 manifest 请求地址本身已是代理地址（播放器
-        // URL 就是代理地址，toVideoProxyUrl 幂等，不再改写）；
-        // 分片地址按恢复后的 response.url 解析为直连地址，
-        // 在这里统一改写为代理。记录原始地址，供 manifest
-        // 解析时恢复 base URL 用。
-        const originalUrl: string = context.url;
-        const useProxy = playbackRouteRef.current.mode === 'proxy';
-        const proxiedUrl = useProxy
-          ? toVideoProxyUrl(originalUrl)
-          : originalUrl;
-        if (proxiedUrl !== originalUrl) {
-          context.url = proxiedUrl;
-        }
         // 拦截manifest和level请求
         if (
           (context as any).type === 'manifest' ||
@@ -809,33 +706,14 @@ function PlayPageClient() {
           callbacks.onSuccess = function (
             response: any,
             stats: any,
-            context: any,
-            networkDetails: any
+            context: any
           ) {
-            // 代理模式才恢复 response.url 为直连地址：hls.js 用它
-            // 作解析 manifest 的 base URL；若用代理地址，相对分
-            // 片会解析成 /api/seg.ts 这种不存在的路径。第一级
-            // manifest 请求地址本身是代理地址时，用预检存下
-            // 的直连清单地址；其余请求 originalUrl 已是直连
-            // 地址。恢复后相对分片按原始 CDN 目录解析，再经
-            // 本 loader 改写走代理。直连模式不恢复（已是直连
-            // 地址，且保留重定向后的实际地址）。
-            if (response && useProxy) {
-              const directUrl = isVideoProxyUrl(originalUrl)
-                ? playbackRouteRef.current.directUrl || originalUrl
-                : originalUrl;
-              response.url = directUrl;
-            }
-            // 如果是m3u8文件，处理内容以移除广告分段（仅去广告开启时）
-            if (
-              blockAdEnabledRef.current &&
-              response.data &&
-              typeof response.data === 'string'
-            ) {
+            // 如果是m3u8文件，处理内容以移除广告分段
+            if (response.data && typeof response.data === 'string') {
               // 过滤掉广告段 - 实现更精确的广告过滤逻辑
               response.data = filterAdsFromM3U8(response.data);
             }
-            return onSuccess(response, stats, context, networkDetails);
+            return onSuccess(response, stats, context, null);
           };
         }
         // 执行原始load方法
@@ -1461,15 +1339,6 @@ function PlayPageClient() {
 
     // 新一集 / 新播放器：允许兜底 play() 再尝试一次（每集最多一次）
     bgAutoPlayTriedRef.current = false;
-    // 新一集 / 新播放器：死源计数清零（同一地址的失败计数只在
-    // 同一播放器实例的重试周期内有效）
-    manifestFailRef.current = { url: '', count: 0 };
-    // 建 Hls 计数也清零：新播放器实例从 0 开始计；死循环的
-    // 兜底靠同一实例内累计到 6 次触发，跨实例不累计（否则
-    // 反复开关去广告重建播放器也会撞上限）。分片成功加载
-    // 时 FRAG_LOADED 里也会清零。
-    hlsCreateCountRef.current = { url: '', count: 0 };
-    hasLoadedFragRef.current = false;
 
     // 确保选集索引有效
     if (
@@ -1502,35 +1371,14 @@ function PlayPageClient() {
     // 预检结果，不对旧地址建播放器、不对已卸载组件 setState。
     let cancelled = false;
 
-    // 安全拆 Hls：所有“同步销毁旧 Hls”的地方都要走这里，不要
-    // 直接调 video.hls.destroy()。原因：destroy() 里 detachMedia
-    // 会调 media.load()，如果 video 上还残留 <source>，安卓
-    // WebView 会立刻拿它触发原生 HLS 加载（桌面 Chrome 没有
-    // 原生 HLS，所以同样代码在桌面不崩，在安卓上却会与下一轮
-    // hls.js 的 MediaSource 加载来回切换，几轮拆建拖垮媒体管线
-    // 导致整页崩溃）。所以先清 <source>、断开 video.hls 引用，
-    // 再 destroy。destroyHlsAsync（ERROR 处理里）是另一条路：
-    // 它为了等当前事件分发完成才把 destroy 挪到 setTimeout(0)，
-    // 那里已经先清了 <source>，不用改。
-    const teardownHls = (videoEl: HTMLVideoElement | null) => {
-      if (!videoEl) return;
-      const old = (videoEl as any).hls;
-      Array.from(videoEl.getElementsByTagName('source')).forEach((s) =>
-        s.remove()
-      );
-      (videoEl as any).hls = undefined;
-      if (old) {
-        try {
-          old.destroy();
-        } catch {
-          /* ignore */
-        }
-      }
-    };
+    // [测试变体3] teardownHls（Fix A / 安全拆 Hls）已删，
+    // 播放器创建路径改回修复版 A 组：直接调 video.hls.destroy()。
 
     const initPlayer = async () => {
-      // [测试变体：完整版减预检] 预检已删——直连建播放器。
-      // 若这个变体不崩，预检就是第二元凶；若仍崩，预检无罪。
+      // [测试变体3：播放器创建路径已改回修复版 A 组]
+      // 直连建播放器；direct-first / fail-fast / Fix A /
+      // teardownHls 已删。若变体3 不崩，第二元凶就在播放器
+      // 创建路径里；若仍崩，播放器创建路径也无罪。
       let playbackUrl = videoUrl;
       playbackRouteRef.current = { mode: 'direct', directUrl: videoUrl };
       if (cancelled) return;
@@ -1557,10 +1405,9 @@ function PlayPageClient() {
 
     // WebKit浏览器或首次创建：销毁之前的播放器实例并创建新的
     if (artPlayerRef.current) {
-      // 先清 <source> 再拆（见 effect 顶部的 teardownHls 说明）：
-      // 否则 ArtPlayer.destroy() 的 reset() 会触发 video.load()，
-      // 拿残留 <source> 在安卓上起原生 HLS 加载。
-      teardownHls(artPlayerRef.current.video);
+      if (artPlayerRef.current.video && artPlayerRef.current.video.hls) {
+        artPlayerRef.current.video.hls.destroy();
+      }
       // 销毁播放器实例
       artPlayerRef.current.destroy();
       artPlayerRef.current = null;
@@ -1615,51 +1462,8 @@ function PlayPageClient() {
               return;
             }
 
-            // 重连 / 切源时旧 Hls 还在：走 teardownHls 先清
-            // <source> 再拆（见 effect 顶部的说明）。直接调
-            // destroy() 的话，detach 的 media.load() 会拿残留
-            // <source> 在安卓上触发原生 HLS 加载。
             if (video.hls) {
-              teardownHls(video);
-            }
-            // 已知死源：同一地址的 manifest 已快速失败 3 次以上，
-            // 说明源站永久不可用。ArtPlayer 的 video:error 会重试
-            // url（最多 5 次），每次都会重新触发 customType；
-            // 不再新建 Hls，改走原生 src 直接报错一次，让
-            // ArtPlayer 显示失败即可，避免对死源反复建 Hls。
-            if (
-              manifestFailRef.current.url === url &&
-              manifestFailRef.current.count >= 3
-            ) {
-              // 旧 Hls 已销毁，清除引用，避免后续误操作已销毁的实例
-              (video as any).hls = undefined;
-              // 清掉残留的 <source>，保证原生回退时只有一个源
-              // （video.src），不让原生 HLS 与 <source> 双路并起。
-              Array.from(video.getElementsByTagName('source')).forEach(
-                (s) => s.remove()
-              );
-              // 直连、代理都直接报错，不再把地址喂给原生 video.src：
-              // 清单已确认死亡，代理同样会被 CDN 403（返回 JSON
-              // 错误体），原生加载 JSON 只会再失败一次，还会在
-              // 安卓上触发原生 HLS 加载 → video:error → ArtPlayer
-              // 重连 → 又回到这里，无限循环拖垮渲染器。
-              video.removeAttribute('src');
-              setError(t('playerCreateFailed'));
-              return;
-            }
-            // 建 Hls 总计数兜底（按 URL 累计）：ArtPlayer 的重连
-            // 计数遇 canplay 就清零，销毁/重建循环实际无界；同一
-            // URL 累计超过 6 次就不再创建，直接报错，不建 Hls、
-            // 不 attachMedia，让无限循环变成可显示的报错页。
-            if (hlsCreateCountRef.current.url === url) {
-              hlsCreateCountRef.current.count += 1;
-            } else {
-              hlsCreateCountRef.current = { url, count: 1 };
-            }
-            if (hlsCreateCountRef.current.count > 6) {
-              (video as any).hls = undefined;
-              setError(t('playerCreateFailed'));
-              return;
+              video.hls.destroy();
             }
             const hls = new Hls({
               debug: false, // 关闭日志
@@ -1673,107 +1477,39 @@ function PlayPageClient() {
               startFragPrefetch: true, // 预取分片，减少切换卡顿
               capLevelToPlayerSize: true, // 按播放器尺寸限制码率，降低解码压力
 
-              /* 重试/超时：manifest / level 失败由下方 ERROR 处理
-                 直接快速失败（不重试），这里只给一次内部重试机会，
-                 避免 hls.js 在死源上先内部空转 6 次；分片错误也收紧。 */
-              fragLoadingMaxRetry: 3,
+              /* 重试/超时：网络抖动时自动重试，避免频繁转圈 */
+              fragLoadingMaxRetry: 8,
               fragLoadingRetryDelay: 500,
-              fragLoadingMaxRetryTimeout: 10000,
-              manifestLoadingMaxRetry: 1,
+              fragLoadingMaxRetryTimeout: 30000,
+              manifestLoadingMaxRetry: 6,
               manifestLoadingRetryDelay: 500,
-              levelLoadingMaxRetry: 1,
+              levelLoadingMaxRetry: 6,
 
-              /* 自定义loader：始终使用（不论去广告开关），因为代理
-                 路由在它里面；去广告过滤在 loader 内部按开关决定。 */
-              loader: CustomHlsJsLoader,
+              /* 自定义loader */
+              loader: blockAdEnabledRef.current
+                ? CustomHlsJsLoader
+                : Hls.DefaultConfig.loader,
             });
 
             hls.loadSource(url);
             hls.attachMedia(video);
             video.hls = hls;
 
-            hls.on(Hls.Events.FRAG_LOADED, () => {
-              hasLoadedFragRef.current = true;
-              // 分片成功加载说明源是活的，建 Hls 计数清零：
-              // 正常看片（切源/开关去广告重建播放器）不会累计
-              // 撞上限；只有分片一直加载不出来的死循环才会累计到 6 次。
-              hlsCreateCountRef.current = { url, count: 0 };
-            });
-
             ensureVideoSource(video, url);
-
-            // destroy() 之后清掉残留的 <source> 并移除 src 属性：
-            // 否则安卓 WebView 会拿残留的 <source> 触发原生 HLS
-            // 加载（hls.js detach 时的 media.load()），与下一轮
-            // hls.js 的 MediaSource 加载来回切换，拖垮媒体管线。
-            const clearNativeSource = () => {
-              Array.from(video.getElementsByTagName('source')).forEach(
-                (s) => s.remove()
-              );
-              video.removeAttribute('src');
-            };
-            // 销毁改异步：同步 destroy() 发生在 hls.js 事件分发
-            // 之中，紧接着的 detach 会与 ArtPlayer 的重连抢 video；
-            // 挪到 setTimeout(0) 让当前事件分发先完成。销毁后立
-            // 刻清掉 video.hls 引用，避免后续误操作已销毁的实例。
-            // （hls.js detach 时只在 video.src 仍是本实例的 blob
-            // 地址时才清理，换了新 Hls 后旧实例的销毁不会误清。）
-            const destroyHlsAsync = () => {
-              setTimeout(() => hls.destroy(), 0);
-              (video as any).hls = undefined;
-              clearNativeSource();
-            };
 
             hls.on(Hls.Events.ERROR, function (event: any, data: any) {
               console.error('HLS Error:', event, data);
               if (data.fatal) {
                 switch (data.type) {
                   case Hls.ErrorTypes.NETWORK_ERROR: {
-                    // manifest / level 加载失败：一律快速失败，不再重试。
-                    // 源站 CDN 会按地区屏蔽（403）或直接超时 / 被重置
-                    // （没有 HTTP 状态码），任何一种重试都是徒劳：
-                    // 反复 startLoad() 只会让播放器在死源上空转重试，
-                    // 最终拖垮渲染器（已实测：用户清掉全部数据重开
-                    // 仍崩页）。只有分片 / 密钥这种播出中途的瞬时
-                    // 错误才值得重试，且次数收紧。失败后 ArtPlayer
-                    // 显示加载失败，不崩页。
-                    const details: string = data?.details || '';
-                    const isFragError =
-                      details === 'fragLoadError' ||
-                      details === 'fragLoadTimeout' ||
-                      details === 'keyLoadError' ||
-                      details === 'keyLoadTimeout';
-                    const isManifestError =
-                      details === 'manifestLoadError' ||
-                      details === 'levelLoadError' ||
-                      details === 'manifestLoadTimeout' ||
-                      details === 'levelLoadTimeout' ||
-                      details === 'levelSwitchError' ||
-                      (isFragError && !hasLoadedFragRef.current);
-                    if (isManifestError) {
-                      const code = data?.response?.code;
-                      console.log(
-                        '视频源不可用（' +
-                          details +
-                          (code ? ' HTTP ' + code : '') +
-                          '），停止重试'
-                      );
-                      if (manifestFailRef.current.url === url) {
-                        manifestFailRef.current.count += 1;
-                      } else {
-                        manifestFailRef.current = { url, count: 1 };
-                      }
-                      destroyHlsAsync();
-                      break;
-                    }
                     const retries = (hls as any).moontvRetries || 0;
-                    if (retries < 2) {
+                    if (retries < 4) {
                       (hls as any).moontvRetries = retries + 1;
                       console.log('网络错误，尝试恢复...');
                       hls.startLoad();
                     } else {
                       console.log('网络错误，重试次数过多，停止恢复');
-                      destroyHlsAsync();
+                      hls.destroy();
                     }
                     break;
                   }
@@ -1783,7 +1519,7 @@ function PlayPageClient() {
                     break;
                   default:
                     console.log('无法恢复的错误');
-                    destroyHlsAsync();
+                    hls.destroy();
                     break;
                 }
               }
@@ -1806,8 +1542,12 @@ function PlayPageClient() {
                 localStorage.setItem('enable_blockad', String(newVal));
                 if (artPlayerRef.current) {
                   resumeTimeRef.current = artPlayerRef.current.currentTime;
-                  // 先清 <source> 再拆（见 effect 顶部的 teardownHls 说明）
-                  teardownHls(artPlayerRef.current.video);
+                  if (
+                    artPlayerRef.current.video &&
+                    artPlayerRef.current.video.hls
+                  ) {
+                    artPlayerRef.current.video.hls.destroy();
+                  }
                   artPlayerRef.current.destroy();
                   artPlayerRef.current = null;
                 }
