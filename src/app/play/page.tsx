@@ -2018,6 +2018,11 @@ function PlayPageClient() {
     syncBgPlayControl();
   };
 
+
+  useEffect(() => {
+    pipActiveRef.current = pipActive;
+  }, [pipActive]);
+
   return (
     <PageLayout activePath='/play'>
       <div className='flex flex-col gap-3 py-4 px-5 lg:px-[3rem] 2xl:px-20'>
