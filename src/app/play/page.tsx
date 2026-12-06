@@ -24,7 +24,7 @@ import {
 import { SearchResult } from '@/lib/types';
 import {
   getVideoResolutionFromM3u8,
-  preflightM3u8,
+  preflightM3u8Mode,
   processImageUrl,
 } from '@/lib/utils';
 
@@ -71,11 +71,12 @@ const PIP_ICON_ON =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#22c55e" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="#22c55e"/></svg></i>';
 
 // 视频代理：视频源 CDN 会按地区屏蔽（实测对云端地区返回 403，
-// 用户手机上也可能超时 / 被重置），浏览器直连不可靠。所有 HLS
-// 请求（manifest / 分片 / key）都走站内 /api/video-proxy，
+// 用户手机上也可能超时 / 被重置），浏览器直连不可靠。
+// 默认优先直连 CDN（用户手机上直连是通的，代理出口反而被
+// CDN 屏蔽）；直连不通时才走站内 /api/video-proxy 兜底，
 // 由服务端代取，浏览器只和本站说话。
-// NEXT_PUBLIC_VIDEO_PROXY 为空字符串时关闭代理（直连 CDN）；
-// 未设置时默认开启 /api/video-proxy。
+// NEXT_PUBLIC_VIDEO_PROXY 为空字符串时关闭代理（只直连）；
+// 未设置时默认开启 /api/video-proxy 作为兜底。
 const VIDEO_PROXY_BASE: string =
   process.env.NEXT_PUBLIC_VIDEO_PROXY ?? '/api/video-proxy';
 
@@ -101,6 +102,27 @@ function toVideoProxyUrl(url: string): string {
     // 解析失败：按原样处理
   }
   return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(url)}`;
+}
+
+// 判断一个地址是否已经是站内视频代理地址
+// （/api/video-proxy?url=...）。代理模式下 manifest 请求地址
+// 本身就是代理地址，loader 需要据此还原直连地址来恢复
+// response.url（供相对分片解析）。
+function isVideoProxyUrl(url: string): boolean {
+  if (!VIDEO_PROXY_BASE || !url) return false;
+  try {
+    const base =
+      typeof window !== 'undefined'
+        ? new URL(VIDEO_PROXY_BASE, window.location.href)
+        : new URL(VIDEO_PROXY_BASE, 'http://localhost');
+    const u =
+      typeof window !== 'undefined'
+        ? new URL(url, window.location.href)
+        : new URL(url, 'http://localhost');
+    return u.origin === base.origin && u.pathname === base.pathname;
+  } catch {
+    return false;
+  }
 }
 
 function PlayPageClient() {
@@ -180,6 +202,15 @@ function PlayPageClient() {
     url: '',
     count: 0,
   });
+  // 本次播放的路由模式：由预检决定（直连优先、代理兜底），
+  // 预检通过后立即写入，建播放器前已确定。
+  // CustomHlsJsLoader 与 ensureVideoSource 按它决定本次请求
+  // 是否走代理；directUrl 存本次清单的直连地址，供代理模式
+  // 下恢复 response.url（相对分片按它解析）用。
+  const playbackRouteRef = useRef<{
+    mode: 'direct' | 'proxy';
+    directUrl: string;
+  }>({ mode: 'direct', directUrl: '' });
   // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
   const sleepControlElRef = useRef<HTMLElement | null>(null);
@@ -382,9 +413,11 @@ function PlayPageClient() {
               source.episodes.length > 1 
                 ? source.episodes[1]
                 : source.episodes[0];
-            // 测速走视频代理：播放本身也走代理，测代理路径的速度
-            // 才有意义；直连源站可能被屏蔽，测出来全是失败。
+            // 测速先直连、再代理：直连通就测直连速度（播放也走
+            // 直连），直连不通才测代理；两边都不通该源直接淘汰。
+            // 探针内部先预检，死源不会建 Hls。
             const testResult = await getVideoResolutionFromM3u8(
+              episodeUrl,
               toVideoProxyUrl(episodeUrl)
             );
 
@@ -578,19 +611,23 @@ function PlayPageClient() {
 
   const ensureVideoSource = (video: HTMLVideoElement | null, url: string) => {
     if (!video || !url) return;
-    // <source> 是原生播放 / AirPlay 的回退路径，同样走视频代理，
-    // 否则浏览器会直连被屏蔽的源站（原生尝试失败会触发 video:error，
-    // 进而让 ArtPlayer 反复重试 url）。
-    const proxiedUrl = toVideoProxyUrl(url);
+    // <source> 是原生播放 / AirPlay 的回退路径，按预检选定的
+    // 模式走：代理模式才改写为代理地址，直连模式直接用原始
+    // 地址。toVideoProxyUrl 对已是代理地址的 URL 是幂等的
+    // （原样返回），所以代理模式下传已代理的地址也不会套两层。
+    const srcUrl =
+      playbackRouteRef.current.mode === 'proxy'
+        ? toVideoProxyUrl(url)
+        : url;
     const sources = Array.from(video.getElementsByTagName('source'));
     const existed = sources.some(
-      (s) => s.getAttribute('src') === proxiedUrl
+      (s) => s.getAttribute('src') === srcUrl
     );
     if (!existed) {
       // 移除旧的 source，保持唯一
       sources.forEach((s) => s.remove());
       const sourceEl = document.createElement('source');
-      sourceEl.src = proxiedUrl;
+      sourceEl.src = srcUrl;
       video.appendChild(sourceEl);
     }
 
@@ -729,12 +766,18 @@ function PlayPageClient() {
       super(config);
       const load = this.load.bind(this);
       this.load = function (context: any, config: any, callbacks: any) {
-        // 所有 HLS 请求都走视频代理：manifest / 分片 / key 统一改写
-        // 为代理地址，让服务端代取（源站 CDN 会按地区屏蔽，直接
-        // 请求可能 403 / 超时 / 被重置）。记录原始地址，供
-        // manifest 解析时恢复 base URL 用。
+        // 只有代理模式才改写为代理地址：直连模式直接请求原始
+        // 地址（用户手机上直连是通的，代理出口反而被 CDN 屏蔽）。
+        // 代理模式下 manifest 请求地址本身已是代理地址（播放器
+        // URL 就是代理地址，toVideoProxyUrl 幂等，不再改写）；
+        // 分片地址按恢复后的 response.url 解析为直连地址，
+        // 在这里统一改写为代理。记录原始地址，供 manifest
+        // 解析时恢复 base URL 用。
         const originalUrl: string = context.url;
-        const proxiedUrl = toVideoProxyUrl(originalUrl);
+        const useProxy = playbackRouteRef.current.mode === 'proxy';
+        const proxiedUrl = useProxy
+          ? toVideoProxyUrl(originalUrl)
+          : originalUrl;
         if (proxiedUrl !== originalUrl) {
           context.url = proxiedUrl;
         }
@@ -750,13 +793,19 @@ function PlayPageClient() {
             context: any,
             networkDetails: any
           ) {
-            // 恢复 response.url 为原始地址：hls.js 用它作解析
-            // manifest 的 base URL；若用代理地址，相对分片会
-            // 解析成 /api/seg.ts 这种不存在的路径。恢复后相对
-            // 分片按原始 CDN 目录解析，再经本 loader 的 load
-            // 改写走代理，全部正确。
-            if (response && proxiedUrl !== originalUrl) {
-              response.url = originalUrl;
+            // 代理模式才恢复 response.url 为直连地址：hls.js 用它
+            // 作解析 manifest 的 base URL；若用代理地址，相对分
+            // 片会解析成 /api/seg.ts 这种不存在的路径。第一级
+            // manifest 请求地址本身是代理地址时，用预检存下
+            // 的直连清单地址；其余请求 originalUrl 已是直连
+            // 地址。恢复后相对分片按原始 CDN 目录解析，再经
+            // 本 loader 改写走代理。直连模式不恢复（已是直连
+            // 地址，且保留重定向后的实际地址）。
+            if (response && useProxy) {
+              const directUrl = isVideoProxyUrl(originalUrl)
+                ? playbackRouteRef.current.directUrl || originalUrl
+                : originalUrl;
+              response.url = directUrl;
             }
             // 如果是m3u8文件，处理内容以移除广告分段（仅去广告开启时）
             if (
@@ -1429,18 +1478,31 @@ function PlayPageClient() {
     let cancelled = false;
 
     const initPlayer = async () => {
+      // 本次播放的实际地址：预检先直连、再代理，返回通过的模式。
+      // 直连用原始地址，代理用代理地址；两边都不通才报错。
+      // 非 m3u8 直链不预检，默认直连。
       // 死源预检：只对 m3u8 地址做；mp4 等直链由原生播放，
       // 不走 HLS，直接建播放器。预检失败（清单取不到）时
       // 直接报错、不建播放器、不建任何 Hls：死源一旦走到
       // ArtPlayer/Hls 就会立刻拖垮渲染器（已实测 3/3 崩页）。
+      let playbackUrl = videoUrl;
       if (isM3u8Url(videoUrl)) {
-        const ok = await preflightM3u8(toVideoProxyUrl(videoUrl), 10000);
+        const mode = await preflightM3u8Mode(
+          videoUrl,
+          toVideoProxyUrl(videoUrl),
+          10000
+        );
         if (cancelled) return;
-        if (!ok) {
+        if (!mode) {
           console.log('视频源不可用（预检失败），不创建播放器');
           setError(t('playerCreateFailed'));
           return;
         }
+        playbackRouteRef.current = { mode, directUrl: videoUrl };
+        playbackUrl =
+          mode === 'proxy' ? toVideoProxyUrl(videoUrl) : videoUrl;
+      } else {
+        playbackRouteRef.current = { mode: 'direct', directUrl: videoUrl };
       }
       if (cancelled) return;
 
@@ -1451,7 +1513,7 @@ function PlayPageClient() {
 
     // 非WebKit浏览器且播放器已存在，使用switch方法切换
     if (!isWebkit && artPlayerRef.current) {
-      artPlayerRef.current.switch = videoUrl;
+      artPlayerRef.current.switch = playbackUrl;
       artPlayerRef.current.title = `${videoTitle} - ${t(
         'episodeLabel'
       ).replace('{n}', String(currentEpisodeIndex + 1))}`;
@@ -1459,7 +1521,7 @@ function PlayPageClient() {
       if (artPlayerRef.current?.video) {
         ensureVideoSource(
           artPlayerRef.current.video as HTMLVideoElement,
-          videoUrl
+          playbackUrl
         );
       }
       return;
@@ -1482,7 +1544,7 @@ function PlayPageClient() {
 
       artPlayerRef.current = new Artplayer({
         container: container,
-        url: videoUrl,
+        url: playbackUrl,
         poster: videoCover,
         volume: 0.7,
         isLive: false,
@@ -2026,7 +2088,7 @@ function PlayPageClient() {
       if (artPlayerRef.current?.video) {
         ensureVideoSource(
           artPlayerRef.current.video as HTMLVideoElement,
-          videoUrl
+          playbackUrl
         );
       }
     } catch (err) {

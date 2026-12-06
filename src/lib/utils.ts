@@ -128,22 +128,64 @@ export async function preflightM3u8(
 }
 
 /**
+ * 预检返回的播放模式：'direct'（直连）或 'proxy'（代理）。
+ */
+export type PreflightMode = 'direct' | 'proxy';
+
+/**
+ * 预检 m3u8：先直连，再走代理。直连通就返回 'direct'，
+ * 直连不通才试代理，代理通返回 'proxy'，两边都不通返回 null。
+ * 直连在用户手机上通常是通的（视频 CDN 只屏蔽云端地区和
+ * 代理出口），所以默认优先直连；代理只是兜底。调用方按返回
+ * 的模式决定播放地址；返回 null 时不建播放器、不建 Hls。
+ * 每次尝试各用 timeoutMs 超时（直连、代理各一次）。
+ */
+export async function preflightM3u8Mode(
+  directUrl: string,
+  proxyUrl: string,
+  timeoutMs = 4000
+): Promise<PreflightMode | null> {
+  if (await preflightM3u8(directUrl, timeoutMs)) return 'direct';
+  if (proxyUrl && proxyUrl !== directUrl) {
+    if (await preflightM3u8(proxyUrl, timeoutMs)) return 'proxy';
+  }
+  return null;
+}
+
+/**
  * 从m3u8地址获取视频质量等级和网络信息
- * @param m3u8Url m3u8播放列表的URL
+ * @param m3u8Url m3u8播放列表的URL（直连地址）
+ * @param proxyUrl 可选：经站内代理的同一清单地址；直连预检
+ * 失败时才试代理，代理通则用代理地址测速
  * @returns Promise<{quality: string, loadSpeed: string, pingTime: number}> 视频质量等级和网络信息
  */
-export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
+export async function getVideoResolutionFromM3u8(
+  m3u8Url: string,
+  proxyUrl?: string
+): Promise<{
   quality: string; // 如720p、1080p等
   loadSpeed: string; // 自动转换为KB/s或MB/s
   pingTime: number; // 网络延迟（毫秒）
 }> {
   try {
-    // 预检：清单取不到就直接拒绝，不建 Hls、不建 video。
+    // 预检：先直连，再走代理（调用方传 proxyUrl 才试代理，
+    // 如优选测速；不传时只测直连，如选集）。两边都不通就
+    // 直接拒绝，不建 Hls、不建 video。
     // 裸 new Hls() 会对死源发起大量重试请求；调用方（优选
     // / 选集）收到拒绝后按原有逻辑处理，返回约定不变。
-    const alive = await preflightM3u8(m3u8Url);
-    if (!alive) {
-      throw new Error('Video source unavailable (preflight failed)');
+    // 只有一边通的地址才会走到 Hls。
+    let effectiveUrl = m3u8Url;
+    if (proxyUrl && proxyUrl !== m3u8Url) {
+      const mode = await preflightM3u8Mode(m3u8Url, proxyUrl, 4000);
+      if (!mode) {
+        throw new Error('Video source unavailable (preflight failed)');
+      }
+      effectiveUrl = mode === 'proxy' ? proxyUrl : m3u8Url;
+    } else {
+      const alive = await preflightM3u8(m3u8Url);
+      if (!alive) {
+        throw new Error('Video source unavailable (preflight failed)');
+      }
     }
     // 直接使用m3u8 URL作为视频源，避免CORS问题
     return new Promise((resolve, reject) => {
@@ -156,7 +198,7 @@ export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
       let pingTime = 0;
 
       // 测量ping时间（使用m3u8 URL）
-      fetch(m3u8Url, { method: 'HEAD', mode: 'no-cors' })
+      fetch(effectiveUrl, { method: 'HEAD', mode: 'no-cors' })
         .then(() => {
           pingTime = performance.now() - pingStart;
         })
@@ -262,7 +304,7 @@ export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
         }
       });
 
-      hls.loadSource(m3u8Url);
+      hls.loadSource(effectiveUrl);
       hls.attachMedia(video);
 
       // 监听hls.js错误
