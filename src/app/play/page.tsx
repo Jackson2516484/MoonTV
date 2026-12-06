@@ -1117,6 +1117,31 @@ function PlayPageClient() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
         saveCurrentPlayProgress();
+      } else if (document.visibilityState === 'visible') {
+        // 后台切集时自动播放被浏览器拦下过：回到前台再试一次
+        if (
+          autoPlayBlockedRef.current &&
+          backgroundPlayRef.current &&
+          artPlayerRef.current &&
+          artPlayerRef.current.paused
+        ) {
+          try {
+            const p = artPlayerRef.current.play() as unknown;
+            if (p && typeof (p as Promise<void>).then === 'function') {
+              (p as Promise<void>)
+                .then(() => {
+                  autoPlayBlockedRef.current = false;
+                })
+                .catch(() => {
+                  /* 仍被拦，下次回来再试 */
+                });
+            } else {
+              autoPlayBlockedRef.current = false;
+            }
+          } catch {
+            /* ignore */
+          }
+        }
       }
     };
 
@@ -1514,6 +1539,9 @@ function PlayPageClient() {
               bgPlayControlElRef.current = el;
               syncBgPlayControl();
             },
+            click: function () {
+              toggleBackgroundPlay();
+            },
           },
         ],
       });
@@ -1567,6 +1595,22 @@ function PlayPageClient() {
 
         // 隐藏换源加载状态
         setIsVideoLoading(false);
+
+        // 后台播放时切集：新播放器 autoplay 理论上会自动播，但页面
+        // 隐藏时浏览器可能拦下自动播放；这里再显式 play 一次，
+        // 失败就记下来，回到前台时重试（见 visibilitychange）。
+        if (backgroundPlayRef.current && artPlayerRef.current.paused) {
+          try {
+            const p = artPlayerRef.current.play() as unknown;
+            if (p && typeof (p as Promise<void>).catch === 'function') {
+              (p as Promise<void>).catch(() => {
+                autoPlayBlockedRef.current = true;
+              });
+            }
+          } catch {
+            /* ignore */
+          }
+        }
       });
 
       // 监听视频时间更新事件，实现跳过片头片尾
@@ -1646,8 +1690,27 @@ function PlayPageClient() {
         }
       });
 
+      artPlayerRef.current.on('play', () => {
+        // 同步 Media Session 播放状态（锁屏显示“正在播放”）
+        try {
+          if (backgroundPlayRef.current && 'mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'playing';
+          }
+        } catch {
+          /* ignore */
+        }
+      });
+
       artPlayerRef.current.on('pause', () => {
         saveCurrentPlayProgress();
+        // 同步 Media Session 播放状态（锁屏显示“已暂停”）
+        try {
+          if (backgroundPlayRef.current && 'mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'paused';
+          }
+        } catch {
+          /* ignore */
+        }
       });
 
       if (artPlayerRef.current?.video) {
@@ -1933,19 +1996,22 @@ function PlayPageClient() {
     );
   };
 
-  // 后台播放开关变化：同步 ref + localStorage + 控制栏按钮
-  useEffect(() => {
-    backgroundPlayRef.current = backgroundPlay;
+  // 后台播放开关：直接同步 ref + localStorage + 控制栏按钮。
+  // 注意：不要用 backgroundPlay 变化 useEffect 来做同步——那个 effect
+  // 在挂载时也会执行一次，调 syncBgPlayControl 对 ArtPlayer 管理的
+  // 按钮元素做第二次 innerHTML 写，会导致渲染器崩页。挂载时的初始
+  // 图标同步由按钮的 mounted 回调负责，这里只处理用户点击。
+  const toggleBackgroundPlay = () => {
+    const next = !backgroundPlayRef.current;
+    backgroundPlayRef.current = next;
+    setBackgroundPlay(next);
     try {
-      localStorage.setItem(
-        BACKGROUND_PLAY_KEY,
-        backgroundPlay ? 'true' : 'false',
-      );
+      localStorage.setItem(BACKGROUND_PLAY_KEY, next ? 'true' : 'false');
     } catch {
       /* ignore */
     }
     syncBgPlayControl();
-  }, [backgroundPlay]);
+  };
 
   return (
     <PageLayout activePath='/play'>
