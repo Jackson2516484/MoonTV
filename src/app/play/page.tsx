@@ -22,7 +22,11 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import { SearchResult } from '@/lib/types';
-import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
+import {
+  getVideoResolutionFromM3u8,
+  preflightM3u8,
+  processImageUrl,
+} from '@/lib/utils';
 
 import EpisodeSelector from '@/components/EpisodeSelector';
 import AIChatPanel from '@/components/AIChatPanel';
@@ -354,8 +358,10 @@ function PlayPageClient() {
   ): Promise<SearchResult> => {
     if (sources.length === 1) return sources[0];
 
-    // 将播放源均分为两批，并发测速各批，避免一次性过多请求
-    const batchSize = Math.ceil(sources.length / 2);
+    // 测速并发上限 2 个：每个探针都会建 Hls + video，死源还会
+    // 触发重试；一次性并发过多会瞬间打爆几十个请求。分批串行，
+    // 每批最多 2 个探针。
+    const batchSize = 2;
     const allResults: Array<{ 
       source: SearchResult;
       testResult: { quality: string; loadSpeed: string; pingTime: number };
@@ -1413,10 +1419,35 @@ function PlayPageClient() {
     }
     console.log(videoUrl);
 
-    // 检测是否为WebKit浏览器
-    const isWebkit =
-      typeof window !== 'undefined' &&
-      typeof (window as any).webkitConvertPointFromNodeToPage === 'function';
+    // artRef.current 在 effect 入口已判空（!artRef.current 时提前
+    // return），但 TS 的窄化进不了 async 闭包；先存到局部变量，
+    // initPlayer 里用它做播放器容器。
+    const container = artRef.current;
+
+    // 预检取消标记：URL/开关变化或组件卸载时，丢弃已在途的
+    // 预检结果，不对旧地址建播放器、不对已卸载组件 setState。
+    let cancelled = false;
+
+    const initPlayer = async () => {
+      // 死源预检：只对 m3u8 地址做；mp4 等直链由原生播放，
+      // 不走 HLS，直接建播放器。预检失败（清单取不到）时
+      // 直接报错、不建播放器、不建任何 Hls：死源一旦走到
+      // ArtPlayer/Hls 就会立刻拖垮渲染器（已实测 3/3 崩页）。
+      if (isM3u8Url(videoUrl)) {
+        const ok = await preflightM3u8(toVideoProxyUrl(videoUrl), 10000);
+        if (cancelled) return;
+        if (!ok) {
+          console.log('视频源不可用（预检失败），不创建播放器');
+          setError(t('playerCreateFailed'));
+          return;
+        }
+      }
+      if (cancelled) return;
+
+      // 检测是否为WebKit浏览器
+      const isWebkit =
+        typeof window !== 'undefined' &&
+        typeof (window as any).webkitConvertPointFromNodeToPage === 'function';
 
     // 非WebKit浏览器且播放器已存在，使用switch方法切换
     if (!isWebkit && artPlayerRef.current) {
@@ -1450,7 +1481,7 @@ function PlayPageClient() {
       Artplayer.USE_RAF = true;
 
       artPlayerRef.current = new Artplayer({
-        container: artRef.current,
+        container: container,
         url: videoUrl,
         poster: videoCover,
         volume: 0.7,
@@ -2000,8 +2031,19 @@ function PlayPageClient() {
       }
     } catch (err) {
       console.error('创建播放器失败:', err);
-      setError(t('playerCreateFailed'));
+      if (!cancelled) setError(t('playerCreateFailed'));
     }
+    };
+
+    initPlayer().catch((err) => {
+      // switch 路径等 try/catch 之外的意外错误：同样走报错页，
+      // 不让未处理的 rejection 悬在外面。
+      console.error('初始化播放器失败:', err);
+      if (!cancelled) setError(t('playerCreateFailed'));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [Artplayer, Hls, videoUrl, loading, blockAdEnabled]);
 
   // 当组件卸载时清理定时器

@@ -90,6 +90,44 @@ export function cleanHtmlTags(text: string): string {
 }
 
 /**
+ * 预检 m3u8 清单是否真的能取到：只做一次普通 GET，检查状态码
+ * 与内容（Content-Type 含 mpegurl，或正文以 #EXTM3U 开头）。
+ * 只读正文前 512 字节，不缓冲整个清单。
+ * 源站 CDN 会按地区屏蔽（403 / 超时 / 被重置），直接 new Hls()
+ * 会对死源发起大量重试请求（已实测拖垮渲染器）；预检失败
+ * 返回 false，调用方不建 Hls、不建 video。
+ */
+export async function preflightM3u8(
+  url: string,
+  timeoutMs = 4000
+): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { method: 'GET', signal: controller.signal });
+    if (!res.ok) return false;
+    const ct = res.headers.get('content-type') || '';
+    if (/mpegurl/i.test(ct)) return true;
+    // Content-Type 不可信时，读一小段正文看是否以 #EXTM3U 开头
+    const reader = res.body?.getReader();
+    if (!reader) return false;
+    try {
+      const { value } = await reader.read();
+      if (!value) return false;
+      const head = new TextDecoder().decode(value.subarray(0, 512));
+      return head.trimStart().startsWith('#EXTM3U');
+    } finally {
+      // 不再需要正文其余部分：取消读取，释放连接
+      reader.cancel().catch(() => {});
+    }
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * 从m3u8地址获取视频质量等级和网络信息
  * @param m3u8Url m3u8播放列表的URL
  * @returns Promise<{quality: string, loadSpeed: string, pingTime: number}> 视频质量等级和网络信息
@@ -100,6 +138,13 @@ export async function getVideoResolutionFromM3u8(m3u8Url: string): Promise<{
   pingTime: number; // 网络延迟（毫秒）
 }> {
   try {
+    // 预检：清单取不到就直接拒绝，不建 Hls、不建 video。
+    // 裸 new Hls() 会对死源发起大量重试请求；调用方（优选
+    // / 选集）收到拒绝后按原有逻辑处理，返回约定不变。
+    const alive = await preflightM3u8(m3u8Url);
+    if (!alive) {
+      throw new Error('Video source unavailable (preflight failed)');
+    }
     // 直接使用m3u8 URL作为视频源，避免CORS问题
     return new Promise((resolve, reject) => {
       const video = document.createElement('video');
