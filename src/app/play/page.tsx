@@ -97,7 +97,7 @@ function PlayPageClient() {
   const backgroundPlayRef = useRef(backgroundPlay);
   // 后台切集时自动播放被浏览器拦下过：回到前台时重试
   const autoPlayBlockedRef = useRef(false);
-  // 控制栏按钮的 DOM（变体 A2 已去掉 mounted 回调，此 ref 目前无人写入）
+  // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
 
   // 跳过片头片尾配置
@@ -1510,6 +1510,10 @@ function PlayPageClient() {
             index: 16,
             html: BG_PLAY_ICON_OFF,
             tooltip: t('backgroundPlayOff'),
+            mounted: (el: HTMLElement) => {
+              bgPlayControlElRef.current = el;
+              syncBgPlayControl();
+            },
           },
         ],
       });
@@ -1911,6 +1915,22 @@ function PlayPageClient() {
     } else {
       setDownloadShareMsg(`${t('downloadSavedPath')} ${downloadDone.uri}`);
     }
+  };
+
+  // ---------------------------------------------------------------------------
+  // 后台播放
+  // ---------------------------------------------------------------------------
+  // 刷新后台播放控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
+  // 元素的 aria-label，改它就能改悬停提示）
+  const syncBgPlayControl = () => {
+    const el = bgPlayControlElRef.current;
+    if (!el) return;
+    const on = backgroundPlayRef.current;
+    el.innerHTML = on ? BG_PLAY_ICON_ON : BG_PLAY_ICON_OFF;
+    el.setAttribute(
+      'aria-label',
+      on ? t('backgroundPlayOn') : t('backgroundPlayOff'),
+    );
   };
 
   return (
