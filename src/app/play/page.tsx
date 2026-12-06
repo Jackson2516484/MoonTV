@@ -45,7 +45,6 @@ import {
 } from '@/lib/download';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
-  ARTPLAYER_I18N,
   ARTPLAYER_LANG_MAP,
 } from '@/lib/artplayer-i18n';
 
@@ -1444,9 +1443,7 @@ function PlayPageClient() {
         autoPlayback: false,
         airplay: true,
         theme: '#22c55e',
-        lang: ARTPLAYER_LANG_MAP[language],
-        // ArtPlayer 内置控件（播放/暂停、音量、全屏等）的语言字典
-        i18n: ARTPLAYER_I18N,
+        lang: 'zh-cn',
         hotkey: false,
         fastForward: true,
         autoOrientation: true,
