@@ -66,6 +66,39 @@ const PIP_ICON_OFF =
 const PIP_ICON_ON =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#22c55e" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="#22c55e"/></svg></i>';
 
+// 视频代理：视频源 CDN 会按地区屏蔽（实测对云端地区返回 403，
+// 用户手机上也可能超时 / 被重置），浏览器直连不可靠。所有 HLS
+// 请求（manifest / 分片 / key）都走站内 /api/video-proxy，
+// 由服务端代取，浏览器只和本站说话。
+// NEXT_PUBLIC_VIDEO_PROXY 为空字符串时关闭代理（直连 CDN）；
+// 未设置时默认开启 /api/video-proxy。
+const VIDEO_PROXY_BASE: string =
+  process.env.NEXT_PUBLIC_VIDEO_PROXY ?? '/api/video-proxy';
+
+// 把一个视频地址改写为经站内代理的地址；代理关闭、非 http(s)
+// 地址、或已经是代理地址时原样返回。
+function toVideoProxyUrl(url: string): string {
+  if (!VIDEO_PROXY_BASE || !url) return url;
+  if (!/^https?:\/\//i.test(url)) return url;
+  try {
+    const base =
+      typeof window !== 'undefined'
+        ? new URL(VIDEO_PROXY_BASE, window.location.href)
+        : new URL(VIDEO_PROXY_BASE, 'http://localhost');
+    const u =
+      typeof window !== 'undefined'
+        ? new URL(url, window.location.href)
+        : new URL(url, 'http://localhost');
+    // 已是代理地址：不再套一层
+    if (u.origin === base.origin && u.pathname === base.pathname) {
+      return url;
+    }
+  } catch {
+    // 解析失败：按原样处理
+  }
+  return `${VIDEO_PROXY_BASE}?url=${encodeURIComponent(url)}`;
+}
+
 function PlayPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -135,6 +168,14 @@ function PlayPageClient() {
   // video:canplay 在 HLS 缓冲波动时会反复触发，不能每次都调 play()，
   // 否则会在自动播放被拦下时对同一集重复发 play()（见 canplay 处理）。
   const bgAutoPlayTriedRef = useRef(false);
+  // 已知死源计数：同一视频地址的 manifest 已快速失败的次数。
+  // ArtPlayer 的 video:error 会重试 url（最多 5 次），每次重试都会
+  // 重新触发 customType 新建 Hls；达到阈值后不再新建 Hls，
+  // 改走原生 src 直接报错，避免对永久死源反复建 Hls。
+  const manifestFailRef = useRef<{ url: string; count: number }>({
+    url: '',
+    count: 0,
+  });
   // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
   const sleepControlElRef = useRef<HTMLElement | null>(null);
@@ -335,7 +376,11 @@ function PlayPageClient() {
               source.episodes.length > 1 
                 ? source.episodes[1]
                 : source.episodes[0];
-            const testResult = await getVideoResolutionFromM3u8(episodeUrl);
+            // 测速走视频代理：播放本身也走代理，测代理路径的速度
+            // 才有意义；直连源站可能被屏蔽，测出来全是失败。
+            const testResult = await getVideoResolutionFromM3u8(
+              toVideoProxyUrl(episodeUrl)
+            );
 
             return {
               source,
@@ -527,13 +572,19 @@ function PlayPageClient() {
 
   const ensureVideoSource = (video: HTMLVideoElement | null, url: string) => {
     if (!video || !url) return;
+    // <source> 是原生播放 / AirPlay 的回退路径，同样走视频代理，
+    // 否则浏览器会直连被屏蔽的源站（原生尝试失败会触发 video:error，
+    // 进而让 ArtPlayer 反复重试 url）。
+    const proxiedUrl = toVideoProxyUrl(url);
     const sources = Array.from(video.getElementsByTagName('source'));
-    const existed = sources.some((s) => s.src === url);
+    const existed = sources.some(
+      (s) => s.getAttribute('src') === proxiedUrl
+    );
     if (!existed) {
       // 移除旧的 source，保持唯一
       sources.forEach((s) => s.remove());
       const sourceEl = document.createElement('source');
-      sourceEl.src = url;
+      sourceEl.src = proxiedUrl;
       video.appendChild(sourceEl);
     }
 
@@ -672,6 +723,15 @@ function PlayPageClient() {
       super(config);
       const load = this.load.bind(this);
       this.load = function (context: any, config: any, callbacks: any) {
+        // 所有 HLS 请求都走视频代理：manifest / 分片 / key 统一改写
+        // 为代理地址，让服务端代取（源站 CDN 会按地区屏蔽，直接
+        // 请求可能 403 / 超时 / 被重置）。记录原始地址，供
+        // manifest 解析时恢复 base URL 用。
+        const originalUrl: string = context.url;
+        const proxiedUrl = toVideoProxyUrl(originalUrl);
+        if (proxiedUrl !== originalUrl) {
+          context.url = proxiedUrl;
+        }
         // 拦截manifest和level请求
         if (
           (context as any).type === 'manifest' ||
@@ -681,14 +741,27 @@ function PlayPageClient() {
           callbacks.onSuccess = function (
             response: any,
             stats: any,
-            context: any
+            context: any,
+            networkDetails: any
           ) {
-            // 如果是m3u8文件，处理内容以移除广告分段
-            if (response.data && typeof response.data === 'string') {
+            // 恢复 response.url 为原始地址：hls.js 用它作解析
+            // manifest 的 base URL；若用代理地址，相对分片会
+            // 解析成 /api/seg.ts 这种不存在的路径。恢复后相对
+            // 分片按原始 CDN 目录解析，再经本 loader 的 load
+            // 改写走代理，全部正确。
+            if (response && proxiedUrl !== originalUrl) {
+              response.url = originalUrl;
+            }
+            // 如果是m3u8文件，处理内容以移除广告分段（仅去广告开启时）
+            if (
+              blockAdEnabledRef.current &&
+              response.data &&
+              typeof response.data === 'string'
+            ) {
               // 过滤掉广告段 - 实现更精确的广告过滤逻辑
               response.data = filterAdsFromM3U8(response.data);
             }
-            return onSuccess(response, stats, context, null);
+            return onSuccess(response, stats, context, networkDetails);
           };
         }
         // 执行原始load方法
@@ -1314,6 +1387,9 @@ function PlayPageClient() {
 
     // 新一集 / 新播放器：允许兜底 play() 再尝试一次（每集最多一次）
     bgAutoPlayTriedRef.current = false;
+    // 新一集 / 新播放器：死源计数清零（同一地址的失败计数只在
+    // 同一播放器实例的重试周期内有效）
+    manifestFailRef.current = { url: '', count: 0 };
 
     // 确保选集索引有效
     if (
@@ -1420,6 +1496,20 @@ function PlayPageClient() {
             if (video.hls) {
               video.hls.destroy();
             }
+            // 已知死源：同一地址的 manifest 已快速失败 3 次以上，
+            // 说明源站永久不可用。ArtPlayer 的 video:error 会重试
+            // url（最多 5 次），每次都会重新触发 customType；
+            // 不再新建 Hls，改走原生 src 直接报错一次，让
+            // ArtPlayer 显示失败即可，避免对死源反复建 Hls。
+            if (
+              manifestFailRef.current.url === url &&
+              manifestFailRef.current.count >= 3
+            ) {
+              // 旧 Hls 已销毁，清除引用，避免后续误操作已销毁的实例
+              (video as any).hls = undefined;
+              video.src = toVideoProxyUrl(url);
+              return;
+            }
             const hls = new Hls({
               debug: false, // 关闭日志
               enableWorker: true, // WebWorker 解码，降低主线程压力
@@ -1432,18 +1522,19 @@ function PlayPageClient() {
               startFragPrefetch: true, // 预取分片，减少切换卡顿
               capLevelToPlayerSize: true, // 按播放器尺寸限制码率，降低解码压力
 
-              /* 重试/超时：网络抖动时自动重试，避免频繁转圈 */
-              fragLoadingMaxRetry: 8,
+              /* 重试/超时：manifest / level 失败由下方 ERROR 处理
+                 直接快速失败（不重试），这里只给一次内部重试机会，
+                 避免 hls.js 在死源上先内部空转 6 次；分片错误也收紧。 */
+              fragLoadingMaxRetry: 3,
               fragLoadingRetryDelay: 500,
-              fragLoadingMaxRetryTimeout: 30000,
-              manifestLoadingMaxRetry: 6,
+              fragLoadingMaxRetryTimeout: 10000,
+              manifestLoadingMaxRetry: 1,
               manifestLoadingRetryDelay: 500,
-              levelLoadingMaxRetry: 6,
+              levelLoadingMaxRetry: 1,
 
-              /* 自定义loader */
-              loader: blockAdEnabledRef.current
-                ? CustomHlsJsLoader
-                : Hls.DefaultConfig.loader,
+              /* 自定义loader：始终使用（不论去广告开关），因为代理
+                 路由在它里面；去广告过滤在 loader 内部按开关决定。 */
+              loader: CustomHlsJsLoader,
             });
 
             hls.loadSource(url);
@@ -1457,26 +1548,39 @@ function PlayPageClient() {
               if (data.fatal) {
                 switch (data.type) {
                   case Hls.ErrorTypes.NETWORK_ERROR: {
-                    // 永久性错误：源站返回 403/404（如视频 CDN 按地区屏蔽，
-                    // 实测 play.dyttzyv.com 对当前区域返回 403 "The region
-                    // has been denied"）。这种错误重试没有意义——反复
-                    // startLoad() 只会让播放器在被拒的源站上空转重试，
-                    // 直接销毁 HLS，让 ArtPlayer 走有限次重试后显示失败。
-                    const code = data?.response?.code;
+                    // manifest / level 加载失败：一律快速失败，不再重试。
+                    // 源站 CDN 会按地区屏蔽（403）或直接超时 / 被重置
+                    // （没有 HTTP 状态码），任何一种重试都是徒劳：
+                    // 反复 startLoad() 只会让播放器在死源上空转重试，
+                    // 最终拖垮渲染器（已实测：用户清掉全部数据重开
+                    // 仍崩页）。只有分片 / 密钥这种播出中途的瞬时
+                    // 错误才值得重试，且次数收紧。失败后 ArtPlayer
+                    // 显示加载失败，不崩页。
+                    const details: string = data?.details || '';
                     const isManifestError =
-                      data?.details === 'manifestLoadError' ||
-                      data?.details === 'levelLoadError' ||
-                      data?.details === 'manifestLoadTimeout' ||
-                      data?.details === 'levelLoadTimeout';
-                    if (isManifestError && (code === 403 || code === 404)) {
+                      details === 'manifestLoadError' ||
+                      details === 'levelLoadError' ||
+                      details === 'manifestLoadTimeout' ||
+                      details === 'levelLoadTimeout' ||
+                      details === 'levelSwitchError';
+                    if (isManifestError) {
+                      const code = data?.response?.code;
                       console.log(
-                        '视频源不可用（HTTP ' + code + '），停止重试',
+                        '视频源不可用（' +
+                          details +
+                          (code ? ' HTTP ' + code : '') +
+                          '），停止重试'
                       );
+                      if (manifestFailRef.current.url === url) {
+                        manifestFailRef.current.count += 1;
+                      } else {
+                        manifestFailRef.current = { url, count: 1 };
+                      }
                       hls.destroy();
                       break;
                     }
                     const retries = (hls as any).moontvRetries || 0;
-                    if (retries < 4) {
+                    if (retries < 2) {
                       (hls as any).moontvRetries = retries + 1;
                       console.log('网络错误，尝试恢复...');
                       hls.startLoad();
