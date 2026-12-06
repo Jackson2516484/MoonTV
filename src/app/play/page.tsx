@@ -202,6 +202,15 @@ function PlayPageClient() {
     url: '',
     count: 0,
   });
+  // 同一 URL 累计创建 Hls 的次数兜底（页面级，按 URL 区分）：
+  // ArtPlayer 的重连计数遇 canplay 就清零，销毁/重建循环实际
+  // 无界；同一 URL 累计超过 6 次就不再创建，直接报错，不建
+  // Hls、不 attachMedia，让无限循环变成可显示的报错页。
+  // 换了新 URL 重新计。
+  const hlsCreateCountRef = useRef<{ url: string; count: number }>({
+    url: '',
+    count: 0,
+  });
   // 是否已成功加载过任一分片（当前集）：起播阶段分片就被封时
   // （fragLoadError / keyLoadError 等），直接走快速失败；
   // 一旦已加载过分片（播放曾经跑起来过），分片错误才走重试路径。
@@ -615,24 +624,31 @@ function PlayPageClient() {
 
   const ensureVideoSource = (video: HTMLVideoElement | null, url: string) => {
     if (!video || !url) return;
-    // <source> 是原生播放 / AirPlay 的回退路径，按预检选定的
-    // 模式走：代理模式才改写为代理地址，直连模式直接用原始
-    // 地址。toVideoProxyUrl 对已是代理地址的 URL 是幂等的
-    // （原样返回），所以代理模式下传已代理的地址也不会套两层。
-    const srcUrl =
-      playbackRouteRef.current.mode === 'proxy'
-        ? toVideoProxyUrl(url)
-        : url;
-    const sources = Array.from(video.getElementsByTagName('source'));
-    const existed = sources.some(
-      (s) => s.getAttribute('src') === srcUrl
-    );
-    if (!existed) {
-      // 移除旧的 source，保持唯一
-      sources.forEach((s) => s.remove());
-      const sourceEl = document.createElement('source');
-      sourceEl.src = srcUrl;
-      video.appendChild(sourceEl);
+    // hls.js 托管的 video 不要追加 <source>：hls.destroy() 后
+    // 残留的 <source> 会让安卓 WebView 触发原生 HLS 加载，与
+    // hls.js 的 MediaSource 加载来回切换，几轮拆建拖垮媒体管线
+    // 导致整页崩溃。<source> 只对真正走原生播放（没有 hls.js
+    // 接管）时有用。
+    if (!video.hls) {
+      // <source> 是原生播放 / AirPlay 的回退路径，按预检选定的
+      // 模式走：代理模式才改写为代理地址，直连模式直接用原始
+      // 地址。toVideoProxyUrl 对已是代理地址的 URL 是幂等的
+      // （原样返回），所以代理模式下传已代理的地址也不会套两层。
+      const srcUrl =
+        playbackRouteRef.current.mode === 'proxy'
+          ? toVideoProxyUrl(url)
+          : url;
+      const sources = Array.from(video.getElementsByTagName('source'));
+      const existed = sources.some(
+        (s) => s.getAttribute('src') === srcUrl
+      );
+      if (!existed) {
+        // 移除旧的 source，保持唯一
+        sources.forEach((s) => s.remove());
+        const sourceEl = document.createElement('source');
+        sourceEl.src = srcUrl;
+        video.appendChild(sourceEl);
+      }
     }
 
     // 始终允许远程播放（AirPlay / Cast）
@@ -1605,7 +1621,35 @@ function PlayPageClient() {
             ) {
               // 旧 Hls 已销毁，清除引用，避免后续误操作已销毁的实例
               (video as any).hls = undefined;
+              // 清掉残留的 <source>，保证原生回退时只有一个源
+              // （video.src），不让原生 HLS 与 <source> 双路并起。
+              Array.from(video.getElementsByTagName('source')).forEach(
+                (s) => s.remove()
+              );
+              if (playbackRouteRef.current.mode === 'direct') {
+                // 直连模式：清单直连已确认死亡，再把代理地址喂给
+                // 原生也没有意义——代理同样会被 CDN 403（返回 JSON
+                // 错误体），原生加载 JSON 只会再失败一次。直接报
+                // 创建失败，不再设 video.src。
+                video.removeAttribute('src');
+                setError(t('playerCreateFailed'));
+                return;
+              }
               video.src = toVideoProxyUrl(url);
+              return;
+            }
+            // 建 Hls 总计数兜底（按 URL 累计）：ArtPlayer 的重连
+            // 计数遇 canplay 就清零，销毁/重建循环实际无界；同一
+            // URL 累计超过 6 次就不再创建，直接报错，不建 Hls、
+            // 不 attachMedia，让无限循环变成可显示的报错页。
+            if (hlsCreateCountRef.current.url === url) {
+              hlsCreateCountRef.current.count += 1;
+            } else {
+              hlsCreateCountRef.current = { url, count: 1 };
+            }
+            if (hlsCreateCountRef.current.count > 6) {
+              (video as any).hls = undefined;
+              setError(t('playerCreateFailed'));
               return;
             }
             const hls = new Hls({
@@ -1641,9 +1685,35 @@ function PlayPageClient() {
 
             hls.on(Hls.Events.FRAG_LOADED, () => {
               hasLoadedFragRef.current = true;
+              // 分片成功加载说明源是活的，建 Hls 计数清零：
+              // 正常看片（切源/开关去广告重建播放器）不会累计
+              // 撞上限；只有分片一直加载不出来的死循环才会累计到 6 次。
+              hlsCreateCountRef.current = { url, count: 0 };
             });
 
             ensureVideoSource(video, url);
+
+            // destroy() 之后清掉残留的 <source> 并移除 src 属性：
+            // 否则安卓 WebView 会拿残留的 <source> 触发原生 HLS
+            // 加载（hls.js detach 时的 media.load()），与下一轮
+            // hls.js 的 MediaSource 加载来回切换，拖垮媒体管线。
+            const clearNativeSource = () => {
+              Array.from(video.getElementsByTagName('source')).forEach(
+                (s) => s.remove()
+              );
+              video.removeAttribute('src');
+            };
+            // 销毁改异步：同步 destroy() 发生在 hls.js 事件分发
+            // 之中，紧接着的 detach 会与 ArtPlayer 的重连抢 video；
+            // 挪到 setTimeout(0) 让当前事件分发先完成。销毁后立
+            // 刻清掉 video.hls 引用，避免后续误操作已销毁的实例。
+            // （hls.js detach 时只在 video.src 仍是本实例的 blob
+            // 地址时才清理，换了新 Hls 后旧实例的销毁不会误清。）
+            const destroyHlsAsync = () => {
+              setTimeout(() => hls.destroy(), 0);
+              (video as any).hls = undefined;
+              clearNativeSource();
+            };
 
             hls.on(Hls.Events.ERROR, function (event: any, data: any) {
               console.error('HLS Error:', event, data);
@@ -1684,7 +1754,7 @@ function PlayPageClient() {
                       } else {
                         manifestFailRef.current = { url, count: 1 };
                       }
-                      hls.destroy();
+                      destroyHlsAsync();
                       break;
                     }
                     const retries = (hls as any).moontvRetries || 0;
@@ -1694,7 +1764,7 @@ function PlayPageClient() {
                       hls.startLoad();
                     } else {
                       console.log('网络错误，重试次数过多，停止恢复');
-                      hls.destroy();
+                      destroyHlsAsync();
                     }
                     break;
                   }
@@ -1704,7 +1774,7 @@ function PlayPageClient() {
                     break;
                   default:
                     console.log('无法恢复的错误');
-                    hls.destroy();
+                    destroyHlsAsync();
                     break;
                 }
               }
