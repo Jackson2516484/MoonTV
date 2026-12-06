@@ -1553,20 +1553,6 @@ function PlayPageClient() {
               toggleBackgroundPlay();
             },
           },
-          // [反向二分 R1] 画中画按钮：tooltip 用硬编码中文，不带 i18n；
-          // mounted 只做 ref 赋值，不调 syncPipControl。
-          {
-            position: 'left',
-            index: 18,
-            html: PIP_ICON_OFF,
-            tooltip: '画中画',
-            mounted: (el: HTMLElement) => {
-              pipControlElRef.current = el;
-            },
-            click: function () {
-              togglePip();
-            },
-          },
         ],
       });
 
@@ -1582,10 +1568,6 @@ function PlayPageClient() {
         lastPlaybackRateRef.current = artPlayerRef.current.playbackRate;
       });
 
-      // [反向二分 R1] 画中画状态变化（进/出悬浮窗，包括点悬浮窗自带的关闭按钮）：
-      // 同步按钮图标与 tooltip。ArtPlayer 自己在 video 的
-      // enterpictureinpicture / leavepictureinpicture 上转发出 pip 事件，
-      // 所以直接调 video.requestPictureInPicture() 也会触发这里。
       // 监听视频可播放事件，这时恢复播放进度更可靠
       artPlayerRef.current.on('video:canplay', () => {
         // 若存在需要恢复的播放进度，则跳转
