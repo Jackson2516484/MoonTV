@@ -24,7 +24,6 @@ import {
 import { SearchResult } from '@/lib/types';
 import {
   getVideoResolutionFromM3u8,
-  preflightM3u8Mode,
   processImageUrl,
 } from '@/lib/utils';
 
@@ -1530,32 +1529,10 @@ function PlayPageClient() {
     };
 
     const initPlayer = async () => {
-      // 本次播放的实际地址：预检先直连、再代理，返回通过的模式。
-      // 直连用原始地址，代理用代理地址；两边都不通才报错。
-      // 非 m3u8 直链不预检，默认直连。
-      // 死源预检：只对 m3u8 地址做；mp4 等直链由原生播放，
-      // 不走 HLS，直接建播放器。预检失败（清单取不到）时
-      // 直接报错、不建播放器、不建任何 Hls：死源一旦走到
-      // ArtPlayer/Hls 就会立刻拖垮渲染器（已实测 3/3 崩页）。
+      // [测试变体：完整版减预检] 预检已删——直连建播放器。
+      // 若这个变体不崩，预检就是第二元凶；若仍崩，预检无罪。
       let playbackUrl = videoUrl;
-      if (isM3u8Url(videoUrl)) {
-        const mode = await preflightM3u8Mode(
-          videoUrl,
-          toVideoProxyUrl(videoUrl),
-          10000
-        );
-        if (cancelled) return;
-        if (!mode) {
-          console.log('视频源不可用（预检失败），不创建播放器');
-          setError(t('playerCreateFailed'));
-          return;
-        }
-        playbackRouteRef.current = { mode, directUrl: videoUrl };
-        playbackUrl =
-          mode === 'proxy' ? toVideoProxyUrl(videoUrl) : videoUrl;
-      } else {
-        playbackRouteRef.current = { mode: 'direct', directUrl: videoUrl };
-      }
+      playbackRouteRef.current = { mode: 'direct', directUrl: videoUrl };
       if (cancelled) return;
 
       // 检测是否为WebKit浏览器
