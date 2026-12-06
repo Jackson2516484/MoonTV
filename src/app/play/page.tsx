@@ -2008,13 +2008,6 @@ function PlayPageClient() {
 
   // [反向二分 R1] 刷新画中画控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
   // 元素的 aria-label，改它就能改悬停提示）。文案用硬编码中文，不带 i18n。
-  const syncPipControl = () => {
-    const el = pipControlElRef.current;
-    if (!el) return;
-    const on = pipActiveRef.current;
-    el.innerHTML = on ? PIP_ICON_ON : PIP_ICON_OFF;
-    el.setAttribute('aria-label', on ? '退出画中画' : '画中画');
-  };
 
   // 后台播放开关：直接同步 ref + localStorage + 控制栏按钮。
   // 注意：不要用 backgroundPlay 变化 useEffect 来做同步——那个 effect
@@ -2033,66 +2026,6 @@ function PlayPageClient() {
     syncBgPlayControl();
   };
 
-  // [反向二分 R1] 画中画开关：直接调当前 video 元素的 PiP 接口。
-  // 已在画中画里就退出；不在就进入。失败时给看得懂的 toast 提示，
-  // 不要静默失败，也不要用全屏 error（会把播放页换成报错屏）。
-  // 提示文案用硬编码中文，不带 i18n。
-  const togglePip = async () => {
-    const showTip = (msg: string) => {
-      setPipTip(msg);
-      window.setTimeout(() => setPipTip(null), 6000);
-    };
-    try {
-      const video = artPlayerRef.current?.video as
-        | HTMLVideoElement
-        | null
-        | undefined;
-      if (!video) {
-        showTip('当前设备不支持画中画');
-        return;
-      }
-      // 已在画中画：退出
-      if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture();
-        return;
-      }
-      // 标准 PiP（Chrome / Edge / Android WebView）
-      if (
-        document.pictureInPictureEnabled &&
-        typeof video.requestPictureInPicture === 'function'
-      ) {
-        // 先保证 video 允许 PiP（ArtPlayer 建播放器时也会清掉这个标志）
-        try {
-          (video as HTMLVideoElement).disablePictureInPicture = false;
-        } catch {
-          /* ignore */
-        }
-        await video.requestPictureInPicture();
-        return;
-      }
-      // Safari（iOS/macOS）走 webkit 专属接口
-      const webkitVideo = video as HTMLVideoElement & {
-        webkitSupportsPresentationMode?: boolean;
-        webkitSetPresentationMode?: (mode: string) => void;
-        webkitPresentationMode?: string;
-      };
-      if (
-        typeof webkitVideo.webkitSupportsPresentationMode === 'boolean' &&
-        webkitVideo.webkitSupportsPresentationMode &&
-        typeof webkitVideo.webkitSetPresentationMode === 'function'
-      ) {
-        webkitVideo.webkitSetPresentationMode('picture-in-picture');
-        return;
-      }
-      showTip('当前设备不支持画中画');
-    } catch (err) {
-      // 常见失败：APK 的 Activity 没声明 supportsPictureInPicture、
-      // 浏览器拦截、或 video 还没加载出画面。把原因打到控制台，
-      // 给用户只显示看得懂的提示。
-      console.warn('打开画中画失败:', err);
-      showTip('画中画打开失败');
-    }
-  };
 
   useEffect(() => {
     pipActiveRef.current = pipActive;
@@ -2352,11 +2285,6 @@ function PlayPageClient() {
         )}
 
         {/* [反向二分 R1] 画中画提示（toast，不用 error 全屏页） */}
-        {pipTip && (
-          <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex items-center gap-2 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-sm px-4 py-2 shadow-lg'>
-            {pipTip}
-          </div>
-        )}
 
         {/* 下载完成：显示已保存的文件名 + 分享/保存入口 */}
         {downloadDone && (
