@@ -33,7 +33,6 @@ import AIComments from '@/components/AIComments';
 import PageLayout from '@/components/PageLayout';
 
 import CastModal from '@/components/CastModal';
-import { useTmdbTranslation } from '@/components/useTmdbTranslation';
 import { getLiveCastProxyUrl, toAbsoluteUrl } from '@/lib/dlna';
 import {
   downloadDirect,
@@ -230,23 +229,6 @@ function PlayPageClient() {
 
   // 总集数
   const totalEpisodes = detail?.episodes?.length || 0;
-
-  // TMDB 翻译：非中文语言 + 填了 Key 时，标题和简介显示对应语言版本；
-  // 否则用中文原文。只换显示文本，搜源、收藏、AI 问片用的仍是中文原标题。
-  const tmdbDetail = useTmdbTranslation({
-    title: videoTitle || detail?.title || '',
-    year: detail?.year || videoYear || '',
-    type:
-      searchType === 'movie' || searchType === 'tv'
-        ? searchType
-        : detail?.episodes && detail.episodes.length > 1
-          ? 'tv'
-          : detail?.episodes && detail.episodes.length === 1
-            ? 'movie'
-            : '',
-  });
-  const displayTitle = tmdbDetail?.title || videoTitle || '';
-  const displayDesc = tmdbDetail?.overview || detail?.desc || '';
 
   // 用于记录是否需要在播放器 ready 后跳转到指定进度
   const resumeTimeRef = useRef<number | null>(null);
@@ -2504,7 +2486,7 @@ function PlayPageClient() {
             <div className='play-detail-card liquid-glass liquid-glass-card p-6 flex flex-col min-h-0'>
               {/* 标题 */}
               <h1 className='text-xl sm:text-2xl lg:text-3xl font-bold mb-2 tracking-wide flex items-center flex-shrink-0 text-left w-full min-w-0'>
-                {displayTitle || t('playerUntitled')}
+                {videoTitle || t('playerUntitled')}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -2544,12 +2526,12 @@ function PlayPageClient() {
                 {detail?.type_name && <span>{detail.type_name}</span>}
               </div>
               {/* 剧情简介 */}
-              {displayDesc && (
+              {detail?.desc && (
                 <div
                   className='mt-0 text-base leading-relaxed opacity-90 overflow-y-auto pr-2 flex-1 min-h-0 scrollbar-hide'
                   style={{ whiteSpace: 'pre-line' }}
                 >
-                  {displayDesc}
+                  {detail?.desc}
                 </div>
               )}
 
@@ -2576,7 +2558,7 @@ function PlayPageClient() {
                 {videoCover ? (
                   <img
                     src={processImageUrl(videoCover)}
-                    alt={displayTitle}
+                    alt={videoTitle}
                     className='w-full h-full object-cover'
                   />
                 ) : (
