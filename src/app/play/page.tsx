@@ -1503,6 +1503,32 @@ function PlayPageClient() {
     // 预检结果，不对旧地址建播放器、不对已卸载组件 setState。
     let cancelled = false;
 
+    // 安全拆 Hls：所有“同步销毁旧 Hls”的地方都要走这里，不要
+    // 直接调 video.hls.destroy()。原因：destroy() 里 detachMedia
+    // 会调 media.load()，如果 video 上还残留 <source>，安卓
+    // WebView 会立刻拿它触发原生 HLS 加载（桌面 Chrome 没有
+    // 原生 HLS，所以同样代码在桌面不崩，在安卓上却会与下一轮
+    // hls.js 的 MediaSource 加载来回切换，几轮拆建拖垮媒体管线
+    // 导致整页崩溃）。所以先清 <source>、断开 video.hls 引用，
+    // 再 destroy。destroyHlsAsync（ERROR 处理里）是另一条路：
+    // 它为了等当前事件分发完成才把 destroy 挪到 setTimeout(0)，
+    // 那里已经先清了 <source>，不用改。
+    const teardownHls = (videoEl: HTMLVideoElement | null) => {
+      if (!videoEl) return;
+      const old = (videoEl as any).hls;
+      Array.from(videoEl.getElementsByTagName('source')).forEach((s) =>
+        s.remove()
+      );
+      (videoEl as any).hls = undefined;
+      if (old) {
+        try {
+          old.destroy();
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+
     const initPlayer = async () => {
       // 本次播放的实际地址：预检先直连、再代理，返回通过的模式。
       // 直连用原始地址，代理用代理地址；两边都不通才报错。
@@ -1554,9 +1580,10 @@ function PlayPageClient() {
 
     // WebKit浏览器或首次创建：销毁之前的播放器实例并创建新的
     if (artPlayerRef.current) {
-      if (artPlayerRef.current.video && artPlayerRef.current.video.hls) {
-        artPlayerRef.current.video.hls.destroy();
-      }
+      // 先清 <source> 再拆（见 effect 顶部的 teardownHls 说明）：
+      // 否则 ArtPlayer.destroy() 的 reset() 会触发 video.load()，
+      // 拿残留 <source> 在安卓上起原生 HLS 加载。
+      teardownHls(artPlayerRef.current.video);
       // 销毁播放器实例
       artPlayerRef.current.destroy();
       artPlayerRef.current = null;
@@ -1611,8 +1638,12 @@ function PlayPageClient() {
               return;
             }
 
+            // 重连 / 切源时旧 Hls 还在：走 teardownHls 先清
+            // <source> 再拆（见 effect 顶部的说明）。直接调
+            // destroy() 的话，detach 的 media.load() 会拿残留
+            // <source> 在安卓上触发原生 HLS 加载。
             if (video.hls) {
-              video.hls.destroy();
+              teardownHls(video);
             }
             // 已知死源：同一地址的 manifest 已快速失败 3 次以上，
             // 说明源站永久不可用。ArtPlayer 的 video:error 会重试
@@ -1630,16 +1661,13 @@ function PlayPageClient() {
               Array.from(video.getElementsByTagName('source')).forEach(
                 (s) => s.remove()
               );
-              if (playbackRouteRef.current.mode === 'direct') {
-                // 直连模式：清单直连已确认死亡，再把代理地址喂给
-                // 原生也没有意义——代理同样会被 CDN 403（返回 JSON
-                // 错误体），原生加载 JSON 只会再失败一次。直接报
-                // 创建失败，不再设 video.src。
-                video.removeAttribute('src');
-                setError(t('playerCreateFailed'));
-                return;
-              }
-              video.src = toVideoProxyUrl(url);
+              // 直连、代理都直接报错，不再把地址喂给原生 video.src：
+              // 清单已确认死亡，代理同样会被 CDN 403（返回 JSON
+              // 错误体），原生加载 JSON 只会再失败一次，还会在
+              // 安卓上触发原生 HLS 加载 → video:error → ArtPlayer
+              // 重连 → 又回到这里，无限循环拖垮渲染器。
+              video.removeAttribute('src');
+              setError(t('playerCreateFailed'));
               return;
             }
             // 建 Hls 总计数兜底（按 URL 累计）：ArtPlayer 的重连
@@ -1801,12 +1829,8 @@ function PlayPageClient() {
                 localStorage.setItem('enable_blockad', String(newVal));
                 if (artPlayerRef.current) {
                   resumeTimeRef.current = artPlayerRef.current.currentTime;
-                  if (
-                    artPlayerRef.current.video &&
-                    artPlayerRef.current.video.hls
-                  ) {
-                    artPlayerRef.current.video.hls.destroy();
-                  }
+                  // 先清 <source> 再拆（见 effect 顶部的 teardownHls 说明）
+                  teardownHls(artPlayerRef.current.video);
                   artPlayerRef.current.destroy();
                   artPlayerRef.current = null;
                 }
