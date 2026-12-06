@@ -97,7 +97,7 @@ function PlayPageClient() {
   const backgroundPlayRef = useRef(backgroundPlay);
   // 后台切集时自动播放被浏览器拦下过：回到前台时重试
   const autoPlayBlockedRef = useRef(false);
-  // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
+  // 控制栏按钮的 DOM（变体 A2 已去掉 mounted 回调，此 ref 目前无人写入）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
 
   // 跳过片头片尾配置
@@ -1117,31 +1117,6 @@ function PlayPageClient() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
         saveCurrentPlayProgress();
-      } else if (document.visibilityState === 'visible') {
-        // 后台切集时自动播放被浏览器拦下过：回到前台再试一次
-        if (
-          autoPlayBlockedRef.current &&
-          backgroundPlayRef.current &&
-          artPlayerRef.current &&
-          artPlayerRef.current.paused
-        ) {
-          try {
-            const p = artPlayerRef.current.play() as unknown;
-            if (p && typeof (p as Promise<void>).then === 'function') {
-              (p as Promise<void>)
-                .then(() => {
-                  autoPlayBlockedRef.current = false;
-                })
-                .catch(() => {
-                  /* 仍被拦，下次回来再试 */
-                });
-            } else {
-              autoPlayBlockedRef.current = false;
-            }
-          } catch {
-            /* ignore */
-          }
-        }
       }
     };
 
@@ -1535,13 +1510,6 @@ function PlayPageClient() {
             index: 16,
             html: BG_PLAY_ICON_OFF,
             tooltip: t('backgroundPlayOff'),
-            mounted: (el: HTMLElement) => {
-              bgPlayControlElRef.current = el;
-              syncBgPlayControl();
-            },
-            click: function () {
-              toggleBackgroundPlay();
-            },
           },
         ],
       });
@@ -1595,22 +1563,6 @@ function PlayPageClient() {
 
         // 隐藏换源加载状态
         setIsVideoLoading(false);
-
-        // 后台播放时切集：新播放器 autoplay 理论上会自动播，但页面
-        // 隐藏时浏览器可能拦下自动播放；这里再显式 play 一次，
-        // 失败就记下来，回到前台时重试（见 visibilitychange）。
-        if (backgroundPlayRef.current && artPlayerRef.current.paused) {
-          try {
-            const p = artPlayerRef.current.play() as unknown;
-            if (p && typeof (p as Promise<void>).catch === 'function') {
-              (p as Promise<void>).catch(() => {
-                autoPlayBlockedRef.current = true;
-              });
-            }
-          } catch {
-            /* ignore */
-          }
-        }
       });
 
       // 监听视频时间更新事件，实现跳过片头片尾
@@ -1690,27 +1642,8 @@ function PlayPageClient() {
         }
       });
 
-      artPlayerRef.current.on('play', () => {
-        // 同步 Media Session 播放状态（锁屏显示“正在播放”）
-        try {
-          if (backgroundPlayRef.current && 'mediaSession' in navigator) {
-            navigator.mediaSession.playbackState = 'playing';
-          }
-        } catch {
-          /* ignore */
-        }
-      });
-
       artPlayerRef.current.on('pause', () => {
         saveCurrentPlayProgress();
-        // 同步 Media Session 播放状态（锁屏显示“已暂停”）
-        try {
-          if (backgroundPlayRef.current && 'mediaSession' in navigator) {
-            navigator.mediaSession.playbackState = 'paused';
-          }
-        } catch {
-          /* ignore */
-        }
       });
 
       if (artPlayerRef.current?.video) {
@@ -1979,41 +1912,6 @@ function PlayPageClient() {
       setDownloadShareMsg(`${t('downloadSavedPath')} ${downloadDone.uri}`);
     }
   };
-
-  // ---------------------------------------------------------------------------
-  // 后台播放
-  // ---------------------------------------------------------------------------
-  // 刷新后台播放控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
-  // 元素的 aria-label，改它就能改悬停提示）
-  const syncBgPlayControl = () => {
-    const el = bgPlayControlElRef.current;
-    if (!el) return;
-    const on = backgroundPlayRef.current;
-    el.innerHTML = on ? BG_PLAY_ICON_ON : BG_PLAY_ICON_OFF;
-    el.setAttribute(
-      'aria-label',
-      on ? t('backgroundPlayOn') : t('backgroundPlayOff'),
-    );
-  };
-
-  // 后台播放开关：状态与 localStorage 的同步由下面的 effect 做
-  const toggleBackgroundPlay = () => {
-    setBackgroundPlay((prev) => !prev);
-  };
-
-  // 后台播放开关变化：同步 ref + localStorage + 控制栏按钮
-  useEffect(() => {
-    backgroundPlayRef.current = backgroundPlay;
-    try {
-      localStorage.setItem(
-        BACKGROUND_PLAY_KEY,
-        backgroundPlay ? 'true' : 'false',
-      );
-    } catch {
-      /* ignore */
-    }
-    syncBgPlayControl();
-  }, [backgroundPlay]);
 
   return (
     <PageLayout activePath='/play'>
