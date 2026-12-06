@@ -31,6 +31,7 @@ import PageLayout from '@/components/PageLayout';
 
 import CastModal from '@/components/CastModal';
 import SleepTimerModal from '@/components/SleepTimerModal';
+import { useTmdbTranslation } from '@/components/useTmdbTranslation';
 import { getLiveCastProxyUrl, toAbsoluteUrl } from '@/lib/dlna';
 import {
   downloadDirect,
@@ -130,6 +131,10 @@ function PlayPageClient() {
   const sleepTimerFiredRef = useRef(false);
   // 后台切集时自动播放被浏览器拦下过：回到前台时重试
   const autoPlayBlockedRef = useRef(false);
+  // 后台播放兜底 play() 是否已对当前播放器/当前集尝试过。
+  // video:canplay 在 HLS 缓冲波动时会反复触发，不能每次都调 play()，
+  // 否则会在自动播放被拦下时对同一集重复发 play()（见 canplay 处理）。
+  const bgAutoPlayTriedRef = useRef(false);
   // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
   const sleepControlElRef = useRef<HTMLElement | null>(null);
@@ -229,6 +234,23 @@ function PlayPageClient() {
 
   // 总集数
   const totalEpisodes = detail?.episodes?.length || 0;
+
+  // TMDB 翻译：非中文语言 + 填了 Key 时，标题和简介显示对应语言版本；
+  // 否则用中文原文。只换显示文本，搜源、收藏、AI 问片用的仍是中文原标题。
+  const tmdbDetail = useTmdbTranslation({
+    title: videoTitle || detail?.title || '',
+    year: detail?.year || videoYear || '',
+    type:
+      searchType === 'movie' || searchType === 'tv'
+        ? searchType
+        : detail?.episodes && detail.episodes.length > 1
+          ? 'tv'
+          : detail?.episodes && detail.episodes.length === 1
+            ? 'movie'
+            : '',
+  });
+  const displayTitle = tmdbDetail?.title || videoTitle || '';
+  const displayDesc = tmdbDetail?.overview || detail?.desc || '';
 
   // 用于记录是否需要在播放器 ready 后跳转到指定进度
   const resumeTimeRef = useRef<number | null>(null);
@@ -1290,6 +1312,9 @@ function PlayPageClient() {
       return;
     }
 
+    // 新一集 / 新播放器：允许兜底 play() 再尝试一次（每集最多一次）
+    bgAutoPlayTriedRef.current = false;
+
     // 确保选集索引有效
     if (
       !detail ||
@@ -1709,11 +1734,15 @@ function PlayPageClient() {
           }
         } else if (
           backgroundPlayRef.current &&
-          artPlayerRef.current.paused
+          artPlayerRef.current.paused &&
+          !bgAutoPlayTriedRef.current
         ) {
           // 后台播放时切集：新播放器 autoplay 理论上会自动播，但页面
           // 隐藏时浏览器可能拦下自动播放；这里再显式 play 一次，
           // 失败就记下来，回到前台时重试（见 visibilitychange）。
+          // 每集只试一次：canplay 在 HLS 缓冲波动时会反复触发，
+          // 无兜底会导致同一集被反复调 play()。
+          bgAutoPlayTriedRef.current = true;
           try {
             const p = artPlayerRef.current.play() as unknown;
             if (p && typeof (p as Promise<void>).catch === 'function') {
@@ -2668,7 +2697,7 @@ function PlayPageClient() {
             <div className='play-detail-card liquid-glass liquid-glass-card p-6 flex flex-col min-h-0'>
               {/* 标题 */}
               <h1 className='text-xl sm:text-2xl lg:text-3xl font-bold mb-2 tracking-wide flex items-center flex-shrink-0 text-left w-full min-w-0'>
-                {videoTitle || t('playerUntitled')}
+                {displayTitle || t('playerUntitled')}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -2708,12 +2737,12 @@ function PlayPageClient() {
                 {detail?.type_name && <span>{detail.type_name}</span>}
               </div>
               {/* 剧情简介 */}
-              {detail?.desc && (
+              {displayDesc && (
                 <div
                   className='mt-0 text-base leading-relaxed opacity-90 overflow-y-auto pr-2 flex-1 min-h-0 scrollbar-hide'
                   style={{ whiteSpace: 'pre-line' }}
                 >
-                  {detail.desc}
+                  {displayDesc}
                 </div>
               )}
 
@@ -2740,7 +2769,7 @@ function PlayPageClient() {
                 {videoCover ? (
                   <img
                     src={processImageUrl(videoCover)}
-                    alt={videoTitle}
+                    alt={displayTitle}
                     className='w-full h-full object-cover'
                   />
                 ) : (

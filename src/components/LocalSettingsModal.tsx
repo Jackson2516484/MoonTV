@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, Check, Eraser, Globe, KeyRound, Save, Settings2, X } from 'lucide-react';
+import { Bot, Check, Clapperboard, Eraser, Globe, KeyRound, Save, Settings2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -11,6 +11,11 @@ import {
   LocalAISettings,
   saveLocalAISettings,
 } from '@/lib/ai.settings';
+import {
+  clearTmdbApiKey,
+  getTmdbApiKey,
+  saveTmdbApiKey,
+} from '@/lib/tmdb';
 import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageSelector from './LanguageSelector';
 
@@ -31,6 +36,8 @@ export default function LocalSettingsModal({
   const [baseURL, setBaseURL] = useState('');
   const [model, setModel] = useState('');
   const [tip, setTip] = useState<string | null>(null);
+  const [tmdbKey, setTmdbKey] = useState('');
+  const [tmdbTip, setTmdbTip] = useState<string | null>(null);
 
   // 打开弹窗时加载本地保存的 AI 设置
   useEffect(() => {
@@ -50,6 +57,9 @@ export default function LocalSettingsModal({
       setModel('');
     }
     setTip(null);
+    // TMDB Key：和 AI Key 一样只存本机浏览器
+    setTmdbKey(getTmdbApiKey() || '');
+    setTmdbTip(null);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -87,6 +97,20 @@ export default function LocalSettingsModal({
     setBaseURL('');
     setModel('');
     setTip(t('aiCleared'));
+  };
+
+  // TMDB Key：输入即保存到本机（和 AI Key 一样只存浏览器本地）
+  const handleTmdbKeyChange = (value: string) => {
+    setTmdbKey(value);
+    const v = value.trim();
+    saveTmdbApiKey(v);
+    setTmdbTip(v ? t('tmdbKeySaved') : null);
+  };
+
+  const handleTmdbClear = () => {
+    clearTmdbApiKey();
+    setTmdbKey('');
+    setTmdbTip(t('tmdbKeyCleared'));
   };
 
   // 挂到 document.body：顶栏和下拉菜单自带 backdrop-filter / transform，
@@ -257,6 +281,53 @@ export default function LocalSettingsModal({
             )}
             <p className='text-xs text-gray-400 dark:text-gray-500 leading-relaxed'>
               {t('aiSettingsHint')}
+            </p>
+          </section>
+
+          {/* TMDB 翻译：作品标题/简介的多语言 */}
+          <section className='rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] p-4 space-y-4'>
+            <div className='flex items-center gap-2'>
+              <Clapperboard className='w-5 h-5 text-green-500' />
+              <span className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
+                {t('tmdbSettings')}
+              </span>
+            </div>
+
+            {/* TMDB API Key */}
+            <div>
+              <label className='block text-xs font-medium text-gray-500 dark:text-gray-400 mb-2'>
+                {t('tmdbApiKey')}
+              </label>
+              <div className='relative'>
+                <KeyRound className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none' />
+                <input
+                  type='password'
+                  value={tmdbKey}
+                  onChange={(e) => handleTmdbKeyChange(e.target.value)}
+                  placeholder='TMDB API Key'
+                  className='glass-input pl-9'
+                />
+              </div>
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <button
+                onClick={handleTmdbClear}
+                className='flex items-center gap-1.5 rounded-full border border-black/10 dark:border-white/15 bg-white/50 dark:bg-white/5 px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-white/70 dark:hover:bg-white/10 active:scale-95 transition-all'
+              >
+                <Eraser className='w-4 h-4' />
+                {t('tmdbKeyClear')}
+              </button>
+              {tmdbTip && (
+                <p className='flex items-center gap-1.5 text-xs text-green-600 dark:text-green-400'>
+                  <Check className='w-3.5 h-3.5' />
+                  {tmdbTip}
+                </p>
+              )}
+            </div>
+
+            <p className='text-xs text-gray-400 dark:text-gray-500 leading-relaxed'>
+              {t('tmdbKeyHint')}
             </p>
           </section>
 
