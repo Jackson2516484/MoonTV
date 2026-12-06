@@ -1586,11 +1586,6 @@ function PlayPageClient() {
       // 同步按钮图标与 tooltip。ArtPlayer 自己在 video 的
       // enterpictureinpicture / leavepictureinpicture 上转发出 pip 事件，
       // 所以直接调 video.requestPictureInPicture() 也会触发这里。
-      artPlayerRef.current.on('pip', (active: boolean) => {
-        pipActiveRef.current = !!active;
-        setPipActive(!!active);
-      });
-
       // 监听视频可播放事件，这时恢复播放进度更可靠
       artPlayerRef.current.on('video:canplay', () => {
         // 若存在需要恢复的播放进度，则跳转
