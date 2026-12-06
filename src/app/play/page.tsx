@@ -52,11 +52,6 @@ const BG_PLAY_ICON_OFF =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 const BG_PLAY_ICON_ON =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
-// [反向二分 R1] 画中画：控制栏图标（art-icon 风格 inline SVG），开启时描边变绿
-const PIP_ICON_OFF =
-  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor"/></svg></i>';
-const PIP_ICON_ON =
-  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#22c55e" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="#22c55e"/></svg></i>';
 
 function PlayPageClient() {
   const router = useRouter();
@@ -104,11 +99,6 @@ function PlayPageClient() {
   const autoPlayBlockedRef = useRef(false);
   // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
-  // [反向二分 R1] 画中画：控制栏按钮的 DOM + 是否正处于画中画状态 + 失败/不支持时的提示
-  const pipControlElRef = useRef<HTMLElement | null>(null);
-  const [pipActive, setPipActive] = useState(false);
-  const pipActiveRef = useRef(false);
-  const [pipTip, setPipTip] = useState<string | null>(null);
 
   // 跳过片头片尾配置
   const [skipConfig, setSkipConfig] = useState({
@@ -2006,9 +1996,6 @@ function PlayPageClient() {
     );
   };
 
-  // [反向二分 R1] 刷新画中画控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
-  // 元素的 aria-label，改它就能改悬停提示）。文案用硬编码中文，不带 i18n。
-
   // 后台播放开关：直接同步 ref + localStorage + 控制栏按钮。
   // 注意：不要用 backgroundPlay 变化 useEffect 来做同步——那个 effect
   // 在挂载时也会执行一次，调 syncBgPlayControl 对 ArtPlayer 管理的
@@ -2025,11 +2012,6 @@ function PlayPageClient() {
     }
     syncBgPlayControl();
   };
-
-
-  useEffect(() => {
-    pipActiveRef.current = pipActive;
-  }, [pipActive]);
 
   return (
     <PageLayout activePath='/play'>
@@ -2283,8 +2265,6 @@ function PlayPageClient() {
             {downloadTip}
           </div>
         )}
-
-        {/* [反向二分 R1] 画中画提示（toast，不用 error 全屏页） */}
 
         {/* 下载完成：显示已保存的文件名 + 分享/保存入口 */}
         {downloadDone && (
