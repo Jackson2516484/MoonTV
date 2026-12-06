@@ -202,6 +202,10 @@ function PlayPageClient() {
     url: '',
     count: 0,
   });
+  // 是否已成功加载过任一分片（当前集）：起播阶段分片就被封时
+  // （fragLoadError / keyLoadError 等），直接走快速失败；
+  // 一旦已加载过分片（播放曾经跑起来过），分片错误才走重试路径。
+  const hasLoadedFragRef = useRef(false);
   // 本次播放的路由模式：由预检决定（直连优先、代理兜底），
   // 预检通过后立即写入，建播放器前已确定。
   // CustomHlsJsLoader 与 ensureVideoSource 按它决定本次请求
@@ -1445,6 +1449,7 @@ function PlayPageClient() {
     // 新一集 / 新播放器：死源计数清零（同一地址的失败计数只在
     // 同一播放器实例的重试周期内有效）
     manifestFailRef.current = { url: '', count: 0 };
+    hasLoadedFragRef.current = false;
 
     // 确保选集索引有效
     if (
@@ -1634,6 +1639,10 @@ function PlayPageClient() {
             hls.attachMedia(video);
             video.hls = hls;
 
+            hls.on(Hls.Events.FRAG_LOADED, () => {
+              hasLoadedFragRef.current = true;
+            });
+
             ensureVideoSource(video, url);
 
             hls.on(Hls.Events.ERROR, function (event: any, data: any) {
@@ -1650,12 +1659,18 @@ function PlayPageClient() {
                     // 错误才值得重试，且次数收紧。失败后 ArtPlayer
                     // 显示加载失败，不崩页。
                     const details: string = data?.details || '';
+                    const isFragError =
+                      details === 'fragLoadError' ||
+                      details === 'fragLoadTimeout' ||
+                      details === 'keyLoadError' ||
+                      details === 'keyLoadTimeout';
                     const isManifestError =
                       details === 'manifestLoadError' ||
                       details === 'levelLoadError' ||
                       details === 'manifestLoadTimeout' ||
                       details === 'levelLoadTimeout' ||
-                      details === 'levelSwitchError';
+                      details === 'levelSwitchError' ||
+                      (isFragError && !hasLoadedFragRef.current);
                     if (isManifestError) {
                       const code = data?.response?.code;
                       console.log(
