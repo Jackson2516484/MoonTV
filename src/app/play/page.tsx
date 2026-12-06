@@ -1789,23 +1789,14 @@ function PlayPageClient() {
         }
       });
 
-      // 监听视频播放结束事件，自动播放下一集（连续播放）
       artPlayerRef.current.on('video:ended', () => {
         const d = detailRef.current;
         const idx = currentEpisodeIndexRef.current;
         if (d && d.episodes && idx < d.episodes.length - 1) {
-          // 后台播放开启时：页面隐藏后 setTimeout 会被浏览器节流
-          // （最慢 1 分钟才跑一次），播完切集不能等它。ended 事件
-          // 本身不受节流影响，直接同步切集，立刻接下一集。
-          if (backgroundPlayRef.current) {
+          setTimeout(() => {
             setCurrentEpisodeIndex(idx + 1);
-          } else {
-            setTimeout(() => {
-              setCurrentEpisodeIndex(idx + 1);
-            }, 1000);
-          }
+          }, 1000);
         }
-        // 已经是最后一集：没有下一集，正常停下，不做特殊处理
       });
 
       artPlayerRef.current.on('video:timeupdate', () => {
