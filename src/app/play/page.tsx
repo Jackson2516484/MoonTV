@@ -2119,7 +2119,6 @@ function PlayPageClient() {
 
   useEffect(() => {
     pipActiveRef.current = pipActive;
-    syncPipControl();
   }, [pipActive]);
 
   return (
