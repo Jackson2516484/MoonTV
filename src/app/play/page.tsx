@@ -1320,25 +1320,22 @@ function PlayPageClient() {
     console.log(videoUrl);
 
     // artRef.current 在 effect 入口已判空（!artRef.current 时提前
-    // return），但 TS 的窄化进不了 async 闭包；先存到局部变量，
-    // initPlayer 里用它做播放器容器。
+    // return）；先存到局部变量，用它做播放器容器。
     const container = artRef.current;
-
-    // 预检取消标记：URL/开关变化或组件卸载时，丢弃已在途的
-    // 预检结果，不对旧地址建播放器、不对已卸载组件 setState。
-    let cancelled = false;
 
     // [测试变体3] teardownHls（Fix A / 安全拆 Hls）已删，
     // 播放器创建路径改回修复版 A 组：直接调 video.hls.destroy()。
 
-    const initPlayer = async () => {
+    // [测试变体8] 创建代码改回修复版 A 组的同步内联形式：
+    // async initPlayer() 包装 / cancelled 标志 / .catch / 清理
+    // 函数已删，只改包装结构，创建代码本身一字不动。
+    {
       // [测试变体3：播放器创建路径已改回修复版 A 组]
       // 直连建播放器；direct-first / fail-fast / Fix A /
       // teardownHls 已删。若变体3 不崩，第二元凶就在播放器
       // 创建路径里；若仍崩，播放器创建路径也无罪。
       let playbackUrl = videoUrl;
       playbackRouteRef.current = { mode: 'direct', directUrl: videoUrl };
-      if (cancelled) return;
 
       // 检测是否为WebKit浏览器
       const isWebkit =
@@ -1856,19 +1853,9 @@ function PlayPageClient() {
       ensureVideoSource(artPlayerRef.current.video, playbackUrl);
     } catch (err) {
       console.error('创建播放器失败:', err);
-      if (!cancelled) setError(t('playerCreateFailed'));
+      setError(t('playerCreateFailed'));
     }
-    };
-
-    initPlayer().catch((err) => {
-      // switch 路径等 try/catch 之外的意外错误：同样走报错页，
-      // 不让未处理的 rejection 悬在外面。
-      console.error('初始化播放器失败:', err);
-      if (!cancelled) setError(t('playerCreateFailed'));
-    });
-    return () => {
-      cancelled = true;
-    };
+    }
   }, [Artplayer, Hls, videoUrl, loading, blockAdEnabled]);
 
   // 当组件卸载时清理定时器
