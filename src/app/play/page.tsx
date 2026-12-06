@@ -1933,6 +1933,20 @@ function PlayPageClient() {
     );
   };
 
+  // 后台播放开关变化：同步 ref + localStorage + 控制栏按钮
+  useEffect(() => {
+    backgroundPlayRef.current = backgroundPlay;
+    try {
+      localStorage.setItem(
+        BACKGROUND_PLAY_KEY,
+        backgroundPlay ? 'true' : 'false',
+      );
+    } catch {
+      /* ignore */
+    }
+    syncBgPlayControl();
+  }, [backgroundPlay]);
+
   return (
     <PageLayout activePath='/play'>
       <div className='flex flex-col gap-3 py-4 px-5 lg:px-[3rem] 2xl:px-20'>
