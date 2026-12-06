@@ -33,7 +33,6 @@ import AIComments from '@/components/AIComments';
 import PageLayout from '@/components/PageLayout';
 
 import CastModal from '@/components/CastModal';
-import SleepTimerModal from '@/components/SleepTimerModal';
 import { useTmdbTranslation } from '@/components/useTmdbTranslation';
 import { getLiveCastProxyUrl, toAbsoluteUrl } from '@/lib/dlna';
 import {
@@ -60,8 +59,6 @@ const BG_PLAY_ICON_OFF =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 const BG_PLAY_ICON_ON =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
-const SLEEP_TIMER_ICON =
-  '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 // 画中画：控制栏图标（art-icon 风格 inline SVG），开启时描边变绿
 const PIP_ICON_OFF =
   '<i class="art-icon flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor"/></svg></i>';
@@ -117,25 +114,6 @@ function PlayPageClient() {
     return false;
   });
   const backgroundPlayRef = useRef(backgroundPlay);
-  // 定时关闭：结束时间戳（墙钟），存 localStorage，刷新后未到时间就恢复倒计时
-  const SLEEP_TIMER_KEY = 'moontv_sleep_timer_end';
-  const [sleepTimerEnd, setSleepTimerEnd] = useState<number | null>(() => {
-    if (typeof window !== 'undefined') {
-      const v = Number(localStorage.getItem(SLEEP_TIMER_KEY));
-      if (v > Date.now()) return v;
-      if (v) localStorage.removeItem(SLEEP_TIMER_KEY);
-    }
-    return null;
-  });
-  const [sleepRemainingMs, setSleepRemainingMs] = useState<number | null>(
-    null,
-  );
-  const [sleepTimerOpen, setSleepTimerOpen] = useState(false);
-  // 定时到时提示（toast 方式：error 是全屏错误页，不能用来做提示）
-  const [sleepTimerTip, setSleepTimerTip] = useState<string | null>(null);
-  const sleepRemainingMsRef = useRef<number | null>(null);
-  // 定时已到：切集时新播的集也要立刻暂停（兜底，见 canplay 处理）
-  const sleepTimerFiredRef = useRef(false);
   // 后台切集时自动播放被浏览器拦下过：回到前台时重试
   const autoPlayBlockedRef = useRef(false);
   // 后台播放兜底 play() 是否已对当前播放器/当前集尝试过。
@@ -156,7 +134,6 @@ function PlayPageClient() {
   }>({ mode: 'direct', directUrl: '' });
   // 控制栏按钮的 DOM（ArtPlayer mounted 回调里拿到，供后续动态改图标/tooltip）
   const bgPlayControlElRef = useRef<HTMLElement | null>(null);
-  const sleepControlElRef = useRef<HTMLElement | null>(null);
   const pipControlElRef = useRef<HTMLElement | null>(null);
   // 画中画：是否正处于画中画（悬浮窗）状态 + 失败/不支持时的提示
   const [pipActive, setPipActive] = useState(false);
@@ -1215,7 +1192,6 @@ function PlayPageClient() {
         if (
           autoPlayBlockedRef.current &&
           backgroundPlayRef.current &&
-          !sleepTimerFiredRef.current &&
           artPlayerRef.current &&
           artPlayerRef.current.paused
         ) {
@@ -1681,19 +1657,6 @@ function PlayPageClient() {
           },
           {
             position: 'left',
-            index: 17,
-            html: SLEEP_TIMER_ICON,
-            tooltip: t('sleepTimer'),
-            mounted: (el: HTMLElement) => {
-              sleepControlElRef.current = el;
-              syncSleepControl();
-            },
-            click: function () {
-              setSleepTimerOpen(true);
-            },
-          },
-          {
-            position: 'left',
             index: 18,
             html: PIP_ICON_OFF,
             tooltip: t('pip'),
@@ -1771,14 +1734,7 @@ function PlayPageClient() {
         // 隐藏换源加载状态
         setIsVideoLoading(false);
 
-        // 睡眠定时已到：切集后新一集不要自动播起来，立刻暂停
-        if (sleepTimerFiredRef.current) {
-          try {
-            artPlayerRef.current.pause();
-          } catch {
-            /* ignore */
-          }
-        } else if (
+        if (
           backgroundPlayRef.current &&
           artPlayerRef.current.paused &&
           !bgAutoPlayTriedRef.current
@@ -2201,14 +2157,6 @@ function PlayPageClient() {
   // ---------------------------------------------------------------------------
   // 后台播放 + 定时关闭
   // ---------------------------------------------------------------------------
-  // 剩余时间格式化：分:秒（例 24:59）
-  const formatSleepRemaining = (ms: number) => {
-    const totalSec = Math.max(0, Math.ceil(ms / 1000));
-    const m = Math.floor(totalSec / 60);
-    const s = totalSec % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
-  };
-
   // 刷新后台播放控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
   // 元素的 aria-label，改它就能改悬停提示）
   const syncBgPlayControl = () => {
@@ -2222,34 +2170,6 @@ function PlayPageClient() {
     );
   };
 
-  // 刷新定时关闭控制按钮的 tooltip / 运行中小绿点
-  const syncSleepControl = () => {
-    const el = sleepControlElRef.current;
-    if (!el) return;
-    const remain = sleepRemainingMsRef.current;
-    el.setAttribute(
-      'aria-label',
-      remain != null
-        ? t('sleepTimerRunning').replace(
-            '{time}',
-            formatSleepRemaining(remain),
-          )
-        : t('sleepTimer'),
-    );
-    let dot = el.querySelector<HTMLElement>(':scope > .moontv-sleep-dot');
-    if (remain != null) {
-      if (!dot) {
-        dot = document.createElement('span');
-        dot.className = 'moontv-sleep-dot';
-        dot.style.cssText =
-          'position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:9999px;background:#22c55e;pointer-events:none;';
-        el.appendChild(dot);
-      }
-    } else if (dot) {
-      dot.remove();
-    }
-  };
-
   // 刷新画中画控制按钮的图标 / tooltip（ArtPlayer 的 tooltip 就是
   // 元素的 aria-label，改它就能改悬停提示）
   const syncPipControl = () => {
@@ -2260,7 +2180,7 @@ function PlayPageClient() {
     el.setAttribute('aria-label', on ? t('pipExit') : t('pip'));
   };
 
-  // 刷新自定义控制栏按钮的 tooltip（下一集 / 投屏 / 下载 + 后台播放 / 定时关闭）。
+  // 刷新自定义控制栏按钮的 tooltip（下一集 / 投屏 / 下载 + 后台播放）。
   // ArtPlayer 的控制栏 tooltip 就是按钮元素的 aria-label（hint.css 用它渲染
   // 悬停提示），改 aria-label 立即生效，不动 video、不重建播放器。
   const syncPlayerControlTooltips = () => {
@@ -2274,7 +2194,6 @@ function PlayPageClient() {
       t('downloadVideo')
     );
     syncBgPlayControl();
-    syncSleepControl();
     syncPipControl();
   };
 
@@ -2420,35 +2339,6 @@ function PlayPageClient() {
     }
   };
 
-  // 定时关闭：开始 / 取消
-  const startSleepTimer = (minutes: number) => {
-    const end = Date.now() + minutes * 60 * 1000;
-    sleepTimerFiredRef.current = false;
-    setSleepTimerEnd(end);
-    try {
-      localStorage.setItem(SLEEP_TIMER_KEY, String(end));
-    } catch {
-      /* ignore */
-    }
-    setSleepTimerOpen(false);
-  };
-  const cancelSleepTimer = () => {
-    sleepTimerFiredRef.current = false;
-    setSleepTimerEnd(null);
-    setSleepRemainingMs(null);
-    try {
-      localStorage.removeItem(SLEEP_TIMER_KEY);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  // 剩余时间变化：同步控制栏按钮 tooltip / 小绿点
-  useEffect(() => {
-    sleepRemainingMsRef.current = sleepRemainingMs;
-    syncSleepControl();
-  }, [sleepRemainingMs]);
-
   useEffect(() => {
     pipActiveRef.current = pipActive;
     syncPipControl();
@@ -2461,41 +2351,6 @@ function PlayPageClient() {
   useEffect(() => {
     syncPlayerTooltips();
   }, [language]);
-
-  // 定时关闭：1 秒轮询墙钟时间（setTimeout 在后台会被节流到 1 分钟，
-  // 只靠它到时可能拖很久；interval + Date.now() 对比才可靠）
-  useEffect(() => {
-    if (!sleepTimerEnd) {
-      setSleepRemainingMs(null);
-      return;
-    }
-    const tick = () => {
-      const remain = sleepTimerEnd - Date.now();
-      if (remain <= 0) {
-        setSleepTimerEnd(null);
-        setSleepRemainingMs(null);
-        try {
-          localStorage.removeItem(SLEEP_TIMER_KEY);
-        } catch {
-          /* ignore */
-        }
-        // 记下来：万一正好在切集，新播的集也要立刻暂停
-        sleepTimerFiredRef.current = true;
-        try {
-          artPlayerRef.current?.pause();
-        } catch {
-          /* ignore */
-        }
-        setSleepTimerTip(t('sleepTimerDone'));
-        window.setTimeout(() => setSleepTimerTip(null), 6000);
-        return;
-      }
-      setSleepRemainingMs(remain);
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [sleepTimerEnd]);
 
   return (
     <PageLayout activePath='/play'>
@@ -2755,13 +2610,6 @@ function PlayPageClient() {
           </div>
         )}
 
-        {/* 定时关闭到时提示（toast，不用 error 全屏页） */}
-        {sleepTimerTip && (
-          <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex items-center gap-2 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-sm px-4 py-2 shadow-lg'>
-            {sleepTimerTip}
-          </div>
-        )}
-
         {/* 画中画提示（toast，不用 error 全屏页） */}
         {pipTip && (
           <div className='moontv-toast fixed left-1/2 -translate-x-1/2 z-[8000] flex items-center gap-2 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-sm px-4 py-2 shadow-lg'>
@@ -2817,14 +2665,6 @@ function PlayPageClient() {
         buildCastTarget={buildCastTarget}
       />
 
-      {/* 定时关闭弹窗 */}
-      <SleepTimerModal
-        open={sleepTimerOpen}
-        onClose={() => setSleepTimerOpen(false)}
-        remainingMs={sleepRemainingMs}
-        onStart={startSleepTimer}
-        onCancel={cancelSleepTimer}
-      />
     </PageLayout>
   );
 }
