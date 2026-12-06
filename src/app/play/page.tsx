@@ -1457,6 +1457,24 @@ function PlayPageClient() {
               if (data.fatal) {
                 switch (data.type) {
                   case Hls.ErrorTypes.NETWORK_ERROR: {
+                    // 永久性错误：源站返回 403/404（如视频 CDN 按地区屏蔽，
+                    // 实测 play.dyttzyv.com 对当前区域返回 403 "The region
+                    // has been denied"）。这种错误重试没有意义——反复
+                    // startLoad() 只会让播放器在被拒的源站上空转重试，
+                    // 直接销毁 HLS，让 ArtPlayer 走有限次重试后显示失败。
+                    const code = data?.response?.code;
+                    const isManifestError =
+                      data?.details === 'manifestLoadError' ||
+                      data?.details === 'levelLoadError' ||
+                      data?.details === 'manifestLoadTimeout' ||
+                      data?.details === 'levelLoadTimeout';
+                    if (isManifestError && (code === 403 || code === 404)) {
+                      console.log(
+                        '视频源不可用（HTTP ' + code + '），停止重试',
+                      );
+                      hls.destroy();
+                      break;
+                    }
                     const retries = (hls as any).moontvRetries || 0;
                     if (retries < 4) {
                       (hls as any).moontvRetries = retries + 1;
@@ -1706,20 +1724,24 @@ function PlayPageClient() {
         resumeTimeRef.current = null;
 
         setTimeout(() => {
+          // 播放器可能已在 canplay 与本回调之间被销毁（切集/切源），
+          // 先取引用并判空，避免对已销毁的播放器解引用抛错。
+          const player = artPlayerRef.current;
+          if (!player) return;
           if (
-            Math.abs(artPlayerRef.current.volume - lastVolumeRef.current) > 0.01
+            Math.abs(player.volume - lastVolumeRef.current) > 0.01
           ) {
-            artPlayerRef.current.volume = lastVolumeRef.current;
+            player.volume = lastVolumeRef.current;
           }
           if (
             Math.abs(
-              artPlayerRef.current.playbackRate - lastPlaybackRateRef.current
+              player.playbackRate - lastPlaybackRateRef.current
             ) > 0.01 &&
             isWebkit
           ) {
-            artPlayerRef.current.playbackRate = lastPlaybackRateRef.current;
+            player.playbackRate = lastPlaybackRateRef.current;
           }
-          artPlayerRef.current.notice.show = '';
+          player.notice.show = '';
         }, 0);
 
         // 隐藏换源加载状态
