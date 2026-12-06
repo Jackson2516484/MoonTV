@@ -1662,7 +1662,6 @@ function PlayPageClient() {
             tooltip: t('pip'),
             mounted: (el: HTMLElement) => {
               pipControlElRef.current = el;
-              syncPipControl();
             },
             click: function () {
               togglePip();
