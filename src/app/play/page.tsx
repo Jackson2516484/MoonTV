@@ -1544,11 +1544,11 @@ function PlayPageClient() {
         'episodeLabel'
       ).replace('{n}', String(currentEpisodeIndex + 1))}`;
       artPlayerRef.current.poster = videoCover;
-      // 注意：不要在这里调 ensureVideoSource。ArtPlayer 的 url
-      // setter 是 await setTimeout(0) 之后才跑 customType，
-      // 此刻 video.hls 还是旧实例（或已销毁为 undefined），
-      // 在这里调会误加 <source>；customType 内部在
-      // video.hls = hls 之后会自己调一次（那时才有守卫意义）。
+      // 对照测试证明：这里必须调 ensureVideoSource。删掉它之后
+      // 云端 4/4 崩页（1fdbd191），旧版 0/4 崩——<source> 是
+      // 兜底加载路径，缺了它播放器创建即崩。customType 内部在
+      // video.hls = hls 之后也会调一次（那时守卫生效不重复加）。
+      ensureVideoSource(artPlayerRef.current.video, playbackUrl);
       return;
     }
 
@@ -2174,12 +2174,11 @@ function PlayPageClient() {
         }
       });
 
-      // 注意：不要在这里调 ensureVideoSource。ArtPlayer 的 url
-      // setter 是 await setTimeout(0) 之后才跑 customType，
-      // new Artplayer 返回时 customType 还没跑，video.hls 一定
-      // 是 undefined，在这里调每次首播都会先加一个 <source>，
-      // 把“hls.js 托管的 video 不加 <source>”的修复完全绕过。
-      // customType 内部在 video.hls = hls 之后会自己调一次。
+      // 对照测试证明：这里必须调 ensureVideoSource。删掉它之后
+      // 云端 4/4 崩页（1fdbd191），旧版 0/4 崩——首播没有
+      // <source> 时播放器创建即崩。customType 内部在
+      // video.hls = hls 之后也会调一次（那时守卫生效不重复加）。
+      ensureVideoSource(artPlayerRef.current.video, playbackUrl);
     } catch (err) {
       console.error('创建播放器失败:', err);
       if (!cancelled) setError(t('playerCreateFailed'));
