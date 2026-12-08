@@ -4,6 +4,12 @@ import { Clock, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassButton } from '@/components/liquid-glass';
+import {
+  GlassDialog,
+  GlassDialogContent,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
 
 interface SleepTimerModalProps {
   open: boolean;
@@ -139,35 +145,33 @@ export default function SleepTimerModal({
     }
   }, [open ]);
 
-  if (!open) return null;
-
   const totalMinutes = hours * 60 + minutes;
   const presets = [15, 30, 45, 60, 90];
 
   return (
-    <div
-      className='fixed inset-0 z-[11000] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4'
-      onClick={onClose}
+    <GlassDialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
     >
-      <div
-        className='glass-menu animate-modal-pop w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[85vh] flex flex-col'
-        onClick={(e) => e.stopPropagation()}
-      >
+      <GlassDialogContent>
         {/* 标题 */}
-        <div className='flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800'>
-          <h2 className='text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2'>
+        <div className='flex items-center justify-between'>
+          <GlassDialogTitle className='flex items-center gap-2'>
             <Clock className='w-5 h-5 text-green-500' />
             {t('sleepTimer')}
-          </h2>
-          <button
+          </GlassDialogTitle>
+          <GlassButton
+            size='sm'
+            icon={<X />}
+            aria-label={t('close')}
             onClick={onClose}
-            className='p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'
-          >
-            <X className='w-5 h-5' />
-          </button>
+            className='w-8 !px-0'
+          />
         </div>
 
-        <div className='flex-1 overflow-y-auto px-4 py-3 space-y-4'>
+        <div className='min-h-0 flex-1 overflow-y-auto space-y-4'>
           {/* 已有定时在跑：显示剩余时间 + 取消 */}
           {remainingMs != null && (
             <div className='rounded-xl bg-green-50 dark:bg-green-900/20 ring-1 ring-green-500/30 p-3 text-center space-y-2'>
@@ -177,12 +181,9 @@ export default function SleepTimerModal({
               <p className='text-3xl font-mono font-bold text-green-600 dark:text-green-400'>
                 {formatRemaining(remainingMs)}
               </p>
-              <button
-                onClick={onCancel}
-                className='rounded-lg bg-gray-200 dark:bg-gray-700 px-4 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors'
-              >
+              <GlassButton onClick={onCancel}>
                 {t('sleepTimerCancel')}
-              </button>
+              </GlassButton>
             </div>
           )}
 
@@ -193,13 +194,14 @@ export default function SleepTimerModal({
             </p>
             <div className='grid grid-cols-5 gap-2'>
               {presets.map((m) => (
-                <button
+                <GlassButton
                   key={m}
+                  size='sm'
                   onClick={() => onStart(m)}
-                  className='rounded-xl bg-gray-50 dark:bg-gray-800/80 px-1 py-2.5 text-sm font-medium text-gray-800 dark:text-gray-100 hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-600 dark:hover:text-green-400 transition-colors'
+                  className='w-full text-sm'
                 >
                   {m} {t('sleepTimerMinutes')}
-                </button>
+                </GlassButton>
               ))}
             </div>
           </div>
@@ -225,15 +227,16 @@ export default function SleepTimerModal({
                 onChange={setMinutes}
               />
             </div>
-            <button
+            <GlassButton
               onClick={() => {
                 if (totalMinutes > 0) onStart(totalMinutes);
               }}
               disabled={totalMinutes === 0}
-              className='mt-3 w-full rounded-lg bg-green-600 px-3 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors'
+              material='tinted'
+              className='mt-3 w-full bg-green-600 text-white'
             >
               {t('sleepTimerStart')}
-            </button>
+            </GlassButton>
             {totalMinutes === 0 && (
               <p className='mt-2 text-center text-xs text-gray-400 dark:text-gray-500'>
                 {t('sleepTimerZero')}
@@ -241,7 +244,7 @@ export default function SleepTimerModal({
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

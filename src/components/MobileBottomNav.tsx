@@ -4,10 +4,10 @@
 
 import { Clover, Film, Home, Radio, Search, Star, Tv } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { GlassLens } from '@/components/liquid-glass';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useGlassDragSwitch } from './useGlassDragSwitch';
 import { useScrollNavVisibility } from './useScrollNavVisibility';
 
 interface MobileBottomNavProps {
@@ -20,7 +20,6 @@ interface MobileBottomNavProps {
 const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   const { t } = useLanguage();
   const pathname = usePathname();
-  const router = useRouter();
 
   // 当前激活路径：优先使用传入的 activePath，否则回退到浏览器地址
   const currentActive = activePath ?? pathname;
@@ -83,27 +82,10 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   };
 
   const activeIndex = navItems.findIndex((item) => isActive(item.href));
+  const activeKey = activeIndex >= 0 ? navItems[activeIndex].href : null;
 
   // 底栏平时不挡画面：滚动时藏起来，手指一停就即时浮现。
   const { idle } = useScrollNavVisibility();
-
-  // iOS 27 滑动式流式玻璃：手指按住底栏滑动，玻璃药丸跟手指走，
-  // 松手吸附到最近的分页并切换；轻点仍走原来的链接跳转。
-  const {
-    containerRef,
-    setItemRef,
-    indicatorStyle,
-    dragging,
-    handlers,
-  } = useGlassDragSwitch({
-    count: navItems.length,
-    activeIndex,
-    orientation: 'horizontal',
-    onSelect: (index) => {
-      const href = navItems[index]?.href;
-      if (href && !isActive(href)) router.push(href);
-    },
-  });
 
   return (
     <nav
@@ -115,38 +97,40 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
       {/* 旧版每项固定 20vw、7 项共 140vw，最后一项要横滑才看得到，
           也没有任何“还有更多”的提示。改成 flex:1 均分，全部常驻可见。 */}
       <ul
-        ref={containerRef as any}
-        {...handlers}
-        className='glass-drag'
+        role='tablist'
+        aria-label={t('mainNav')}
+        data-glass-host
+        className='relative isolate'
       >
-        <div
-          className={`nav-indicator ${dragging ? 'nav-indicator--dragging' : ''}`}
-          aria-hidden='true'
-          style={indicatorStyle}
-        />
-        {navItems.map((item: any, index: number) => {
+        {/* 真玻璃透镜：选中项的玻璃在点击/拖动时滑过去，弯折经过的文字；
+            按住拖动松手会点中最近的导航项并跳转。 */}
+        <GlassLens value={activeKey} />
+        {navItems.map((item: any) => {
           const active = isActive(item.href);
           return (
-            <li key={item.href} ref={setItemRef(index) as any}>
+            <li key={item.href}>
               <Link
                 href={item.href}
+                role='tab'
+                aria-selected={active}
                 aria-current={active ? 'page' : undefined}
                 className={`nav-item flex flex-col items-center justify-center w-full gap-0.5 text-xs ${
-                  active ? 'nav-item--active' : ''
+                  active
+                    ? 'text-green-600 dark:text-green-400 [[data-glass-traveling]_&]:text-gray-500 [[data-glass-traveling]_&]:dark:text-gray-400'
+                    : 'text-gray-600 dark:text-gray-300'
                 }`}
               >
-                <item.icon
-                  className={`h-6 w-6 shrink-0 ${
-                    active
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-gray-500 dark:text-gray-400'
-                  }`}
-                />
+                {active && (
+                  <span
+                    data-glass-highlight
+                    aria-hidden='true'
+                    className='absolute inset-0 rounded-full border border-white/40 bg-white/30 shadow-[0_4px_16px_rgba(46,80,32,0.14)] backdrop-blur-[9px] [[data-glass-moving]_&]:opacity-0 dark:border-white/20 dark:bg-white/15'
+                  />
+                )}
+                <item.icon className='relative z-20 h-6 w-6 shrink-0' />
                 <span
-                  className={`nav-label ${
-                    active
-                      ? 'text-green-600 dark:text-green-400 font-medium'
-                      : 'text-gray-600 dark:text-gray-300'
+                  className={`nav-label relative z-20 ${
+                    active ? 'font-medium' : ''
                   }`}
                 >
                   {t(item.labelKey)}

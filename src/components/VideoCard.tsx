@@ -18,6 +18,7 @@ import { processImageUrl } from '@/lib/utils';
 
 import { ImagePlaceholder } from '@/components/ImagePlaceholder';
 import { useTmdbTranslation } from '@/components/useTmdbTranslation';
+import { GlassCard } from '@/components/liquid-glass';
 
 interface VideoCardProps {
   id?: string;
@@ -278,9 +279,11 @@ export default function VideoCard({
   }, [from, isAggregate, actualDoubanId, rate]);
 
   return (
-    <div
-      className='video-card-glass group relative w-full rounded-lg bg-transparent cursor-pointer'
+    <GlassCard
+      className='video-card-glass group relative w-full cursor-pointer rounded-[14px]'
       onClick={handleClick}
+      role='group'
+      aria-label={displayTitle}
     >
       {/* 海报容器：玻璃框（圆角 + 半透白边 + 投影），和顶栏/底栏同款玻璃 */}
       <div className='video-card-poster relative aspect-[2/3] overflow-hidden rounded-lg'>
@@ -398,6 +401,6 @@ export default function VideoCard({
           </span>
         )}
       </div>
-    </div>
+    </GlassCard>
   );
 }

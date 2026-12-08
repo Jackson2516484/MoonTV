@@ -19,6 +19,7 @@ import { createPortal } from 'react-dom';
 import { getLocalAISettings } from '@/lib/ai.settings';
 import { useLanguage } from '@/contexts/LanguageContext';
 import MarkdownText from '@/components/MarkdownText';
+import { GlassButton, GlassCard } from '@/components/liquid-glass';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -301,7 +302,7 @@ export default function AIChatPanel({
   ];
 
   const panel = (
-    <div className='fixed inset-0 z-[12000] flex flex-col bg-[#e3f1d2] dark:bg-[#223522]'>
+    <div className='moontv-page-bg fixed inset-0 z-[12000] flex flex-col'>
       {/* 头部：玻璃顶栏 */}
       <div className='liquid-glass-strong flex items-center justify-between px-4 py-3'>
         <div className='flex items-center gap-2.5 min-w-0'>
@@ -320,16 +321,21 @@ export default function AIChatPanel({
           </div>
         </div>
         <div className='flex items-center gap-1.5'>
-          <button
-            onClick={handleClear}
-            className='glass-icon-btn liquid-glass'
+          <GlassButton
+            size='sm'
+            icon={<Trash2 />}
+            aria-label={t('aiClearChat')}
             title={t('aiClearChat')}
-          >
-            <Trash2 size={17} className='text-gray-600 dark:text-gray-300' />
-          </button>
-          <button onClick={onClose} className='glass-icon-btn liquid-glass'>
-            <X size={19} className='text-gray-600 dark:text-gray-300' />
-          </button>
+            onClick={handleClear}
+            className='w-8 !px-0'
+          />
+          <GlassButton
+            size='sm'
+            icon={<X />}
+            aria-label={t('close')}
+            onClick={onClose}
+            className='w-8 !px-0'
+          />
         </div>
       </div>
 
@@ -347,27 +353,23 @@ export default function AIChatPanel({
                 <Bot size={15} className='text-white' />
               </div>
             )}
-            <div
-              className={`max-w-[80%] rounded-[20px] px-4 py-2.5 text-sm leading-relaxed ${
-                message.role === 'user'
-                  ? 'bg-green-600 text-white shadow-md whitespace-pre-wrap'
-                  : 'liquid-glass text-gray-800 dark:text-gray-200'
-              }`}
-            >
-              {message.image && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={message.image}
-                  alt={t('aiAltUserImage')}
-                  className='mb-2 max-w-[200px] rounded-xl'
-                />
-              )}
-              {message.role === 'assistant' ? (
+            {message.role === 'user' ? (
+              <div className='max-w-[80%] rounded-[20px] px-4 py-2.5 text-sm leading-relaxed bg-green-600 text-white shadow-md whitespace-pre-wrap'>
+                {message.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={message.image}
+                    alt={t('aiAltUserImage')}
+                    className='mb-2 max-w-[200px] rounded-xl'
+                  />
+                )}
+                {message.content}
+              </div>
+            ) : (
+              <GlassCard className='max-w-[80%] rounded-[20px] px-4 py-2.5 text-sm leading-relaxed text-gray-800 dark:text-gray-200'>
                 <MarkdownText text={message.content} />
-              ) : (
-                message.content
-              )}
-            </div>
+              </GlassCard>
+            )}
           </div>
         ))}
 
@@ -377,12 +379,12 @@ export default function AIChatPanel({
               <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-500 shadow-md'>
                 <Bot size={15} className='text-white' />
               </div>
-              <div className='liquid-glass flex items-center gap-2 rounded-[20px] px-4 py-2.5'>
+              <GlassCard className='flex items-center gap-2 rounded-[20px] px-4 py-2.5'>
                 <Loader2 size={15} className='animate-spin text-gray-500' />
                 <span className='text-sm text-gray-500 dark:text-gray-400'>
                   {t('aiThinking')}
                 </span>
-              </div>
+              </GlassCard>
             </div>
           </div>
         )}
@@ -405,18 +407,21 @@ export default function AIChatPanel({
               {t('aiModelLabel')}
             </span>
             {models.map((model) => (
-              <button
+              <GlassButton
                 key={model}
+                size='sm'
                 onClick={() => setSelectedModel(model)}
                 title={model}
-                className={`glass-page-chip liquid-glass flex shrink-0 !min-h-[30px] !px-2.5 !py-1 !text-[11px] ${
+                aria-pressed={selectedModel === model}
+                material={selectedModel === model ? 'tinted' : 'clear'}
+                className={`shrink-0 !px-2.5 text-[11px] ${
                   selectedModel === model
-                    ? 'glass-page-chip--active'
+                    ? 'bg-green-500/15 text-green-700 dark:text-green-300'
                     : 'text-gray-700 dark:text-gray-200'
                 }`}
               >
                 <span className='max-w-[120px] truncate'>{model}</span>
-              </button>
+              </GlassButton>
             ))}
           </div>
         )}
@@ -425,26 +430,28 @@ export default function AIChatPanel({
         {messages.length === 1 && !streaming && (
           <div className='mb-3 flex gap-2 overflow-x-auto pb-1'>
             {functionChips.map((chip) => (
-              <button
+              <GlassButton
                 key={chip.key}
+                size='sm'
                 onClick={chip.action}
-                className='glass-page-chip liquid-glass flex shrink-0 items-center gap-1.5 !min-h-[36px] text-gray-700 dark:text-gray-200'
+                icon={<chip.icon className='h-3.5 w-3.5 text-purple-500' />}
+                className='shrink-0'
               >
-                <chip.icon className='h-3.5 w-3.5 text-purple-500' />
                 {chip.label}
-              </button>
+              </GlassButton>
             ))}
             {context?.title && (
-              <button
+              <GlassButton
+                size='sm'
                 onClick={() =>
                   handleSendMessage(
                     t('aiPromptStory').replace('{title}', context?.title ?? ''),
                   )
                 }
-                className='glass-page-chip liquid-glass flex shrink-0 items-center gap-1.5 !min-h-[36px] text-gray-700 dark:text-gray-200'
+                className='shrink-0'
               >
                 {t('aiChipStory')}
-              </button>
+              </GlassButton>
             )}
           </div>
         )}
@@ -476,15 +483,15 @@ export default function AIChatPanel({
             className='hidden'
             onChange={(e) => handlePickImage(e.target.files?.[0])}
           />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={streaming}
+          <GlassButton
+            size='md'
+            icon={<ImagePlus />}
             aria-label={t('aiSendImageIdentify')}
             title={t('aiSendImageIdentify')}
-            className='glass-icon-btn liquid-glass !h-11 !w-11 shrink-0'
-          >
-            <ImagePlus size={19} className='text-gray-600 dark:text-gray-300' />
-          </button>
+            onClick={() => fileRef.current?.click()}
+            disabled={streaming}
+            className='w-10 shrink-0 !px-0'
+          />
           <textarea
             ref={inputRef}
             value={input}
@@ -506,18 +513,21 @@ export default function AIChatPanel({
               target.style.height = `${Math.min(target.scrollHeight, 120)}px`;
             }}
           />
-          <button
+          <GlassButton
+            size='md'
+            icon={
+              streaming ? (
+                <Loader2 className='animate-spin' />
+              ) : (
+                <Send />
+              )
+            }
+            aria-label={t('aiSend')}
             onClick={() => handleSendMessage()}
             disabled={(!input.trim() && !pendingImage) || streaming}
-            aria-label={t('aiSend')}
-            className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-purple-500 text-white shadow-md hover:bg-purple-600 disabled:opacity-50 transition-colors'
-          >
-            {streaming ? (
-              <Loader2 size={19} className='animate-spin' />
-            ) : (
-              <Send size={19} />
-            )}
-          </button>
+            material='tinted'
+            className='w-10 shrink-0 !px-0 bg-purple-500 text-white'
+          />
         </div>
       </div>
     </div>

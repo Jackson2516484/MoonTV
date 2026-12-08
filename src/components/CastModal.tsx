@@ -4,6 +4,7 @@
 
 import { ChevronDown, ChevronRight, Loader2, MonitorPlay, Radio, RefreshCw, Search, Smartphone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Field } from '@ui-sdk/react/field';
 
 import { castCurrentVideo, isCastSupported } from '@/lib/cast';
 import {
@@ -15,6 +16,13 @@ import {
 } from '@/lib/dlna';
 import { MiniMqtt } from '@/lib/mqtt';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassButton } from '@/components/liquid-glass';
+import {
+  GlassDialog,
+  GlassDialogContent,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 
 interface CastModalProps {
   open: boolean;
@@ -212,42 +220,41 @@ export default function CastModal({
     setRemotePushed(true);
   };
 
-  if (!open) return null;
-
   return (
-    <div
-      className='fixed inset-0 z-[11000] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4'
-      onClick={onClose}
+    <GlassDialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
     >
-      <div
-        className='w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-white dark:bg-gray-900 shadow-2xl ring-1 ring-gray-200 dark:ring-gray-800 max-h-[85vh] flex flex-col'
-        onClick={(e) => e.stopPropagation()}
-      >
+      <GlassDialogContent>
         {/* 标题 */}
-        <div className='flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800'>
-          <h2 className='text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2'>
+        <div className='flex items-center justify-between'>
+          <GlassDialogTitle className='flex items-center gap-2'>
             <MonitorPlay className='w-5 h-5 text-green-500' />
             {t('cast')}
-          </h2>
-          <button
+          </GlassDialogTitle>
+          <GlassButton
+            size='sm'
+            icon={<X />}
+            aria-label={t('close')}
             onClick={onClose}
-            className='p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'
-          >
-            <X className='w-5 h-5' />
-          </button>
+            className='w-8 !px-0'
+          />
         </div>
 
-        <div className='flex-1 overflow-y-auto px-4 py-3 space-y-3'>
+        <div className='min-h-0 flex-1 overflow-y-auto space-y-3'>
           {/* 系统投屏（AirPlay / Chromecast）：Android WebView 里一般不可用，
               检测到不支持就不放一个点了没反应的死按钮，改成一句话指引。 */}
           {systemCastSupported ? (
-            <button
+            <GlassButton
               onClick={handleSystemCast}
-              className='w-full flex items-center gap-3 rounded-xl bg-green-600 text-white px-4 py-3 text-sm font-medium hover:bg-green-700 transition-colors'
+              material='tinted'
+              className='w-full bg-green-600 text-white'
+              icon={<Radio />}
             >
-              <Radio className='w-5 h-5' />
               {t('castSystem')}
-            </button>
+            </GlassButton>
           ) : (
             <p className='rounded-xl bg-gray-50 dark:bg-gray-800/60 px-4 py-3 text-xs leading-relaxed text-gray-500 dark:text-gray-400'>
               {t('castSystemUnsupported')}
@@ -265,23 +272,29 @@ export default function CastModal({
             </p>
             {remoteState === 'idle' ? (
               <div className='flex items-center gap-2'>
-                <input
-                  type='text'
-                  value={remoteCode}
-                  onChange={(e) =>
-                    setRemoteCode(e.target.value.replace(/\D/g, '').slice(0, 6))
-                  }
-                  placeholder={t('tvPairCode')}
-                  inputMode='numeric'
-                  maxLength={6}
-                  className='flex-1 min-w-0 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-mono tracking-[0.3em] text-center text-gray-900 dark:text-white placeholder-gray-400 placeholder:tracking-normal focus:border-green-500 focus:outline-none'
-                />
-                <button
+                <Field name='pairCode' className='flex-1 min-w-0'>
+                  <GlassInput
+                    type='text'
+                    value={remoteCode}
+                    onValueChange={(v) =>
+                      setRemoteCode(v.replace(/\D/g, '').slice(0, 6))
+                    }
+                    placeholder={t('tvPairCode')}
+                    aria-label={t('tvPairCode')}
+                    inputMode='numeric'
+                    maxLength={6}
+                    clearable={false}
+                    className='w-full'
+                    inputClassName='font-mono tracking-[0.3em] text-center placeholder:tracking-normal'
+                  />
+                </Field>
+                <GlassButton
                   onClick={handleRemoteConnect}
-                  className='flex-shrink-0 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 transition-colors'
+                  material='tinted'
+                  className='flex-shrink-0 bg-green-600 text-white'
                 >
                   {t('tvConnect')}
-                </button>
+                </GlassButton>
               </div>
             ) : (
               <div className='space-y-2'>
@@ -300,34 +313,35 @@ export default function CastModal({
                   </button>
                 </div>
                 <div className='grid grid-cols-2 gap-2'>
-                  <button
+                  <GlassButton
                     onClick={handlePushCurrent}
                     disabled={remoteState !== 'online'}
-                    className='rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors'
+                    material='tinted'
+                    className='w-full bg-green-600 text-white'
                   >
                     {t('tvPushCurrent')}
-                  </button>
-                  <button
+                  </GlassButton>
+                  <GlassButton
                     onClick={() => remoteSend({ type: 'toggle' })}
                     disabled={remoteState !== 'online'}
-                    className='rounded-lg bg-gray-200 dark:bg-gray-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors'
+                    className='w-full'
                   >
                     {t('tvPlayPause')}
-                  </button>
-                  <button
+                  </GlassButton>
+                  <GlassButton
                     onClick={() => remoteSend({ type: 'volumeDown' })}
                     disabled={remoteState !== 'online'}
-                    className='rounded-lg bg-gray-200 dark:bg-gray-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors'
+                    className='w-full'
                   >
                     {t('tvVolumeDown')}
-                  </button>
-                  <button
+                  </GlassButton>
+                  <GlassButton
                     onClick={() => remoteSend({ type: 'volumeUp' })}
                     disabled={remoteState !== 'online'}
-                    className='rounded-lg bg-gray-200 dark:bg-gray-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors'
+                    className='w-full'
                   >
                     {t('tvVolumeUp')}
-                  </button>
+                  </GlassButton>
                 </div>
                 <p className='text-xs text-gray-400 dark:text-gray-500'>
                   {t('tvRemoteHint')}
@@ -366,25 +380,30 @@ export default function CastModal({
             {dlnaOpen && (
               <div className='px-3 pb-3 space-y-2'>
                 <div className='flex items-center gap-2'>
-                  <input
-                    type='text'
-                    value={serverBase}
-                    onChange={(e) => setServerBase(e.target.value)}
-                    placeholder='http://192.168.1.100:8899'
-                    className='flex-1 min-w-0 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-green-500 focus:outline-none'
-                  />
-                  <button
+                  <Field name='dlnaServer' className='flex-1 min-w-0'>
+                    <GlassInput
+                      type='text'
+                      value={serverBase}
+                      onValueChange={setServerBase}
+                      placeholder='http://192.168.1.100:8899'
+                      aria-label={t('castDlnaTitle')}
+                      className='w-full'
+                    />
+                  </Field>
+                  <GlassButton
                     onClick={handleSaveServer}
                     disabled={scanning}
-                    className='flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50 flex-shrink-0'
+                    className='flex-shrink-0'
+                    icon={
+                      scanning ? (
+                        <Loader2 className='w-4 h-4 animate-spin' />
+                      ) : (
+                        <Search />
+                      )
+                    }
                   >
-                    {scanning ? (
-                      <Loader2 className='w-4 h-4 animate-spin' />
-                    ) : (
-                      <Search className='w-4 h-4' />
-                    )}
                     {t('castScan')}
-                  </button>
+                  </GlassButton>
                 </div>
                 <p className='text-xs text-gray-500 dark:text-gray-400 leading-relaxed'>
                   {t('castDlnaHint')}
@@ -445,13 +464,13 @@ export default function CastModal({
                         </button>
                       );
                     })}
-                    <button
+                    <GlassButton
                       onClick={handleScan}
-                      className='w-full flex items-center justify-center gap-1 rounded-lg border border-gray-300 dark:border-gray-700 px-3 py-2 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                      className='w-full'
+                      icon={<RefreshCw />}
                     >
-                      <RefreshCw className='w-3.5 h-3.5' />
                       {t('castRescan')}
-                    </button>
+                    </GlassButton>
                   </div>
                 )}
                 <p className='text-xs text-gray-400 dark:text-gray-500'>
@@ -468,7 +487,7 @@ export default function CastModal({
             <p className='text-sm text-red-600 dark:text-red-400 break-words'>{error}</p>
           )}
         </div>
-      </div>
-    </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

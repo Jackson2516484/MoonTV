@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getLocalAISettings } from '@/lib/ai.settings';
 import { useLanguage } from '@/contexts/LanguageContext';
 import MarkdownText from '@/components/MarkdownText';
+import { GlassButton, GlassCard } from '@/components/liquid-glass';
 
 interface AIComment {
   id: string;
@@ -113,7 +114,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
 
   if (!hasStartedLoading) {
     return (
-      <div className='liquid-glass liquid-glass-card flex flex-col items-center justify-center px-6 py-10'>
+      <GlassCard className='flex flex-col items-center justify-center px-6 py-10'>
         <span className='mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-purple-500/15 text-purple-500'>
           <Sparkles className='h-6 w-6' />
         </span>
@@ -123,41 +124,43 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         <p className='mt-1.5 text-center text-xs text-gray-400 dark:text-gray-500'>
           {t('aiCommentsSourceHint')}
         </p>
-        <button
+        <GlassButton
           onClick={startLoading}
-          className='mt-5 flex items-center gap-2 rounded-full bg-purple-500 px-6 py-2.5 text-sm font-medium text-white shadow-md transition-all hover:bg-purple-600 active:scale-95'
+          material='tinted'
+          className='mt-5 bg-purple-500 text-white'
+          icon={<Bot />}
         >
-          <Bot className='h-4 w-4' />
           {t('generateComments')}
-        </button>
-      </div>
+        </GlassButton>
+      </GlassCard>
     );
   }
 
   if (loading && comments.length === 0) {
     return (
-      <div className='liquid-glass liquid-glass-card flex flex-col items-center justify-center px-6 py-10'>
+      <GlassCard className='flex flex-col items-center justify-center px-6 py-10'>
         <div className='mb-3 h-8 w-8 animate-spin rounded-full border-b-2 border-purple-500'></div>
         <span className='text-gray-600 dark:text-gray-400'>
           {t('aiGeneratingComments')}
         </span>
         <span className='mt-1.5 text-xs text-gray-500'>{t('aiGeneratingHint')}</span>
-      </div>
+      </GlassCard>
     );
   }
 
   if (error && comments.length === 0) {
     return (
-      <div className='liquid-glass liquid-glass-card flex flex-col items-center justify-center px-6 py-10'>
+      <GlassCard className='flex flex-col items-center justify-center px-6 py-10'>
         <div className='mb-2 text-3xl'>😕</div>
         <p className='mb-1 text-gray-600 dark:text-gray-400'>{error}</p>
-        <button
+        <GlassButton
           onClick={startLoading}
-          className='mt-2 rounded-full bg-purple-500 px-5 py-2 text-sm text-white shadow-md transition-all hover:bg-purple-600 active:scale-95'
+          material='tinted'
+          className='mt-2 bg-purple-500 text-white'
         >
           {t('cancel')} / {t('retry')}
-        </button>
-      </div>
+        </GlassButton>
+      </GlassCard>
     );
   }
 
@@ -167,24 +170,22 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         <div className='text-sm text-gray-600 dark:text-gray-400'>
           {t('aiCommentsGenerated').replace('{count}', String(comments.length))}
         </div>
-        <button
+        <GlassButton
+          size='sm'
           onClick={fetchComments}
           disabled={loading}
-          className='glass-page-chip liquid-glass flex items-center gap-1.5 !min-h-[36px] text-purple-600 dark:text-purple-300 disabled:opacity-50'
+          icon={<RefreshCw className={loading ? 'animate-spin' : ''} />}
+          className='text-purple-600 dark:text-purple-300'
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           {loading ? t('aiGenerating') : t('aiRegenerate')}
-        </button>
+        </GlassButton>
       </div>
 
       <div className='space-y-3'>
         {comments.map((comment) => {
           const liked = likedIds.has(comment.id);
           return (
-            <div
-              key={comment.id}
-              className='liquid-glass liquid-glass-card p-4'
-            >
+            <GlassCard key={comment.id} className='p-4'>
               <div className='mb-3 flex items-start gap-3'>
                 <div className='flex-shrink-0'>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -209,26 +210,31 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
                     {comment.time}
                   </div>
                 </div>
-                <button
+                <GlassButton
+                  size='sm'
                   onClick={() => toggleLike(comment.id)}
                   aria-label={liked ? t('unlike') : t('like')}
-                  className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-xs transition-colors ${
+                  aria-pressed={liked}
+                  material={liked ? 'tinted' : 'clear'}
+                  className={`shrink-0 text-xs ${
                     liked
                       ? 'bg-green-500/15 text-green-700 dark:text-green-300'
-                      : 'bg-black/[0.04] text-gray-500 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-gray-400 dark:hover:bg-white/10'
+                      : 'text-gray-500 dark:text-gray-400'
                   }`}
+                  icon={
+                    <ThumbsUp
+                      className='h-3.5 w-3.5'
+                      fill={liked ? 'currentColor' : 'none'}
+                    />
+                  }
                 >
-                  <ThumbsUp
-                    className='h-3.5 w-3.5'
-                    fill={liked ? 'currentColor' : 'none'}
-                  />
                   <span>{comment.votes + (liked ? 1 : 0)}</span>
-                </button>
+                </GlassButton>
               </div>
               <div className='leading-relaxed text-gray-700 dark:text-gray-300'>
                 <MarkdownText text={comment.content} />
               </div>
-            </div>
+            </GlassCard>
           );
         })}
       </div>

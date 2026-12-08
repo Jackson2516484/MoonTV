@@ -5,15 +5,16 @@ const fs = require('fs');
 const path = require('path');
 
 // 获取当前时间并格式化为 YYYYMMDDHHMMSS 格式
+// 版本号按北京时间（UTC+8）显示：构建机跑 UTC，直接取本地时间会比北京时间晚 8 小时
 function generateVersion() {
-  const now = new Date();
+  const now = new Date(Date.now() + 8 * 60 * 60 * 1000);
 
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  const seconds = String(now.getSeconds()).padStart(2, '0');
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(now.getUTCDate()).padStart(2, '0');
+  const hours = String(now.getUTCHours()).padStart(2, '0');
+  const minutes = String(now.getUTCMinutes()).padStart(2, '0');
+  const seconds = String(now.getUTCSeconds()).padStart(2, '0');
 
   const version = `${year}${month}${day}${hours}${minutes}${seconds}`;
 

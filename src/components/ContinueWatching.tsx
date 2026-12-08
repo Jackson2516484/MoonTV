@@ -13,6 +13,7 @@ import {
 import ScrollableRow from '@/components/ScrollableRow';
 import VideoCard from '@/components/VideoCard';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassButton } from '@/components/liquid-glass';
 
 interface ContinueWatchingProps {
   className?: string;
@@ -94,15 +95,15 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
           {t('continueWatching')}
         </h2>
         {!loading && playRecords.length > 0 && (
-          <button
-            className='text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+          <GlassButton
+            size='sm'
             onClick={async () => {
               await clearAllPlayRecords();
               setPlayRecords([]);
             }}
           >
             {t('clearAll')}
-          </button>
+          </GlassButton>
         )}
       </div>
       <ScrollableRow>

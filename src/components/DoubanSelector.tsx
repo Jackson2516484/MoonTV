@@ -3,7 +3,8 @@
 'use client';
 
 import React from 'react';
-import { useGlassDragSwitch } from './useGlassDragSwitch';
+
+import { GlassTabs } from '@/components/liquid-glass';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface SelectorOption {
@@ -19,52 +20,24 @@ interface DoubanSelectorProps {
   onSecondaryChange: (value: string) => void;
 }
 
-/* 一行胶囊选择器：iOS 27 滑动式流式玻璃，手指按住滑动，玻璃滑块跟
- * 手指走，松手吸附到最近的选项并切换；轻点仍走原来的按钮点击。 */
+/* 一行胶囊选择器：选项在一条线上放得下，用 GlassTabs 的 traveling lens，
+ * 选中项以一块折射玻璃滑过去；轻点切换。 */
 const CapsuleRow: React.FC<{
   options: SelectorOption[];
   activeValue: string | undefined;
   onChange: (value: string) => void;
-}> = ({ options, activeValue, onChange }) => {
-  const activeIndex = options.findIndex((opt) => opt.value === activeValue);
-  const { containerRef, setItemRef, indicatorStyle, dragging, handlers } =
-    useGlassDragSwitch({
-      count: options.length,
-      activeIndex,
-      orientation: 'horizontal',
-      onSelect: (index) => {
-        const value = options[index]?.value;
-        if (value !== undefined && value !== activeValue) onChange(value);
-      },
-    });
-
+  ariaLabel: string;
+}> = ({ options, activeValue, onChange, ariaLabel }) => {
   return (
-    <div
-      ref={containerRef as any}
-      {...handlers}
-      className='glass-tabs glass-drag liquid-glass relative inline-flex rounded-full p-0.5 sm:p-1'
-    >
-      {/* 滑动的玻璃背景指示器 */}
-      <div className={`glass-indicator ${dragging ? 'glass-indicator--dragging' : ''}`} style={indicatorStyle} />
-
-      {options.map((option, index) => {
-        const isActive = activeValue === option.value;
-        return (
-          <button
-            key={option.value}
-            ref={setItemRef(index) as any}
-            onClick={() => onChange(option.value)}
-            className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
-              isActive
-                ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <GlassTabs
+      aria-label={ariaLabel}
+      size='md'
+      value={activeValue ?? null}
+      onValueChange={(value) => {
+        if (value !== activeValue) onChange(value);
+      }}
+      options={options.map((opt) => ({ value: opt.value, label: opt.label }))}
+    />
   );
 };
 
@@ -127,6 +100,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                 options={moviePrimaryOptions}
                 activeValue={primarySelection || moviePrimaryOptions[0].value}
                 onChange={onPrimaryChange}
+                ariaLabel={t('category')}
               />
             </div>
           </div>
@@ -143,6 +117,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                   secondarySelection || movieSecondaryOptions[0].value
                 }
                 onChange={onSecondaryChange}
+                ariaLabel={t('region')}
               />
             </div>
           </div>
@@ -160,6 +135,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
               options={tvOptions}
               activeValue={secondarySelection || tvOptions[0].value}
               onChange={onSecondaryChange}
+              ariaLabel={t('mediaType')}
             />
           </div>
         </div>
@@ -176,6 +152,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
               options={showOptions}
               activeValue={secondarySelection || showOptions[0].value}
               onChange={onSecondaryChange}
+              ariaLabel={t('mediaType')}
             />
           </div>
         </div>

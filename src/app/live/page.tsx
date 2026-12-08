@@ -7,6 +7,7 @@ import {
   Loader2,
   Plus,
   Radio,
+  Search,
   Settings2,
   Trash2,
   Upload,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { Field } from '@ui-sdk/react/field';
 
 import CastModal from '@/components/CastModal';
 import {
@@ -37,6 +39,8 @@ import {
 
 import PageLayout from '@/components/PageLayout';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 
 // 动态导入浏览器专用库
 let Artplayer: any = null;
@@ -1350,23 +1354,28 @@ function LivePageClient() {
             {t('liveTitle')}
           </h1>
           <div className='flex items-center gap-2'>
-            <button
+            <GlassButton
+              size='sm'
               onClick={() => setShowRelayForm((v) => !v)}
               title={t('relay')}
-              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm transition-colors ${relayBase
-                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}`}
+              aria-pressed={!!relayBase}
+              material={relayBase ? 'tinted' : 'clear'}
+              className={
+                relayBase ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : ''
+              }
+              icon={<Settings2 />}
             >
-              <Settings2 className='w-4 h-4' />
               {relayBase ? t('relayOn') : t('relay')}
-            </button>
-            <button
+            </GlassButton>
+            <GlassButton
+              size='sm'
               onClick={() => setShowAddForm((v) => !v)}
-              className='flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-sm text-white hover:bg-green-700 transition-colors'
+              material='tinted'
+              className='bg-green-600 text-white'
+              icon={<Plus />}
             >
-              <Plus className='w-4 h-4' />
               {t('importM3u')}
-            </button>
+            </GlassButton>
           </div>
         </div>
 
@@ -1380,26 +1389,27 @@ function LivePageClient() {
               {t('relayHint')}
             </p>
             <div className='flex flex-wrap gap-2'>
-              <input
-                type='text'
-                value={relayBase}
-                onChange={(e) => setRelayBase(e.target.value)}
-                placeholder='https://xxx.trycloudflare.com'
-                className='flex-1 min-w-[200px] rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-green-500 focus:outline-none'
-              />
-              <button
+              <Field name='relayBase' className='flex-1 min-w-[200px]'>
+                <GlassInput
+                  type='text'
+                  value={relayBase}
+                  onValueChange={setRelayBase}
+                  placeholder='https://xxx.trycloudflare.com'
+                  aria-label={t('relay')}
+                  className='w-full'
+                />
+              </Field>
+              <GlassButton
                 onClick={() => handleSaveRelay()}
-                className='rounded-lg bg-green-600 px-4 py-2 text-sm text-white hover:bg-green-700 transition-colors'
+                material='tinted'
+                className='bg-green-600 text-white'
               >
                 {t('confirm')}
-              </button>
+              </GlassButton>
               {relayBase && (
-                <button
-                  onClick={() => handleSaveRelay('')}
-                  className='rounded-lg border border-gray-300 dark:border-gray-700 px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-                >
+                <GlassButton onClick={() => handleSaveRelay('')}>
                   {t('relayClear')}
-                </button>
+                </GlassButton>
               )}
             </div>
           </div>
@@ -1409,44 +1419,52 @@ function LivePageClient() {
         {showAddForm && (
           <div className='liquid-glass liquid-glass-card p-4 space-y-3'>
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-              <input
-                type='text'
-                value={newSourceName}
-                onChange={(e) => setNewSourceName(e.target.value)}
-                placeholder={t('sourceName')}
-                className='w-full rounded-full liquid-glass px-4 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none'
-              />
-              <input
-                type='text'
-                value={newSourceUrl}
-                onChange={(e) => setNewSourceUrl(e.target.value)}
-                placeholder={t('sourceUrl')}
-                className='w-full rounded-full liquid-glass px-4 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none'
-              />
+              <Field name='sourceName'>
+                <GlassInput
+                  type='text'
+                  value={newSourceName}
+                  onValueChange={setNewSourceName}
+                  placeholder={t('sourceName')}
+                  aria-label={t('sourceName')}
+                  className='w-full'
+                />
+              </Field>
+              <Field name='sourceUrl'>
+                <GlassInput
+                  type='text'
+                  value={newSourceUrl}
+                  onValueChange={setNewSourceUrl}
+                  placeholder={t('sourceUrl')}
+                  aria-label={t('sourceUrl')}
+                  className='w-full'
+                />
+              </Field>
             </div>
             <p className='text-xs text-gray-500 dark:text-gray-400'>
               {t('m3uImportHint')}
             </p>
             <div className='flex flex-wrap items-center gap-2'>
-              <button
+              <GlassButton
                 onClick={handleImportByUrl}
                 disabled={importing}
-                className='flex items-center gap-1 rounded-lg bg-green-600 px-4 py-2 text-sm text-white hover:bg-green-700 disabled:opacity-50'
+                material='tinted'
+                className='bg-green-600 text-white'
+                icon={
+                  importing ? (
+                    <Loader2 className='w-4 h-4 animate-spin' />
+                  ) : (
+                    <Plus />
+                  )
+                }
               >
-                {importing ? (
-                  <Loader2 className='w-4 h-4 animate-spin' />
-                ) : (
-                  <Plus className='w-4 h-4' />
-                )}
                 {t('addByUrl')}
-              </button>
-              <button
+              </GlassButton>
+              <GlassButton
                 onClick={() => fileInputRef.current?.click()}
-                className='flex items-center gap-1 rounded-lg border border-gray-300 dark:border-gray-700 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                icon={<Upload />}
               >
-                <Upload className='w-4 h-4' />
                 {t('addByFile')}
-              </button>
+              </GlassButton>
               <input
                 ref={fileInputRef}
                 type='file'
@@ -1458,16 +1476,15 @@ function LivePageClient() {
                   e.target.value = '';
                 }}
               />
-              <button
+              <GlassButton
                 onClick={() => {
                   setShowAddForm(false);
                   setImportError(null);
                 }}
-                className='flex items-center gap-1 rounded-lg px-4 py-2 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                icon={<X />}
               >
-                <X className='w-4 h-4' />
                 {t('cancel')}
-              </button>
+              </GlassButton>
             </div>
             {importError && (
               <p className='text-sm text-red-600 dark:text-red-400'>
@@ -1583,62 +1600,70 @@ function LivePageClient() {
               </div>
             </div>
             <div className='flex items-center gap-2 flex-shrink-0'>
-              <button
+              <GlassButton
+                size='sm'
                 onClick={() => handleCopyUrl(currentChannel.url)}
                 title={t('copyUrl')}
-                className='flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors'
+                icon={
+                  <svg
+                    className='w-4 h-4'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                  >
+                    <rect x='9' y='9' width='13' height='13' rx='2' />
+                    <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
+                  </svg>
+                }
               >
-                <svg
-                  className='w-4 h-4'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                >
-                  <rect x='9' y='9' width='13' height='13' rx='2' />
-                  <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-                </svg>
                 {t('copyUrl')}
-              </button>
-              <button
+              </GlassButton>
+              <GlassButton
+                size='sm'
                 onClick={handleLiveDownload}
                 title={downloading ? t('stopRecording') : t('download')}
-                className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                material={downloading ? 'tinted' : 'clear'}
+                className={
                   downloading
-                    ? 'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/60'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                }`}
+                    ? 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400'
+                    : ''
+                }
+                icon={
+                  downloading ? (
+                    <span className='relative flex w-4 h-4'>
+                      <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-60' />
+                      <span className='relative inline-flex h-4 w-4 rounded-full bg-red-500' />
+                    </span>
+                  ) : (
+                    <Download />
+                  )
+                }
               >
-                {downloading ? (
-                  <span className='relative flex w-4 h-4'>
-                    <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-60' />
-                    <span className='relative inline-flex h-4 w-4 rounded-full bg-red-500' />
-                  </span>
-                ) : (
-                  <Download className='w-4 h-4' />
-                )}
                 {downloading ? t('stopRecording') : t('download')}
-              </button>
-              <button
+              </GlassButton>
+              <GlassButton
+                size='sm'
                 onClick={handleCast}
-                className='flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors'
+                icon={
+                  <svg
+                    className='w-4 h-4'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                  >
+                    <path d='M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6' />
+                    <circle cx='2' cy='20' r='1' />
+                  </svg>
+                }
               >
-                <svg
-                  className='w-4 h-4'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                >
-                  <path d='M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6' />
-                  <circle cx='2' cy='20' r='1' />
-                </svg>
                 {t('cast')}
-              </button>
+              </GlassButton>
             </div>
           </div>
         )}
@@ -1647,13 +1672,17 @@ function LivePageClient() {
         <div className='liquid-glass liquid-glass-card overflow-hidden'>
           {/* 搜索 */}
           <div className='p-3 border-b border-gray-100 dark:border-gray-800'>
-            <input
-              type='text'
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder={t('searchChannels')}
-              className='w-full rounded-full liquid-glass px-4 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none'
-            />
+            <Field name='keyword'>
+              <GlassInput
+                type='text'
+                value={keyword}
+                onValueChange={setKeyword}
+                placeholder={t('searchChannels')}
+                aria-label={t('searchChannels')}
+                start={<Search />}
+                className='w-full'
+              />
+            </Field>
           </div>
 
           {/* 分组 */}

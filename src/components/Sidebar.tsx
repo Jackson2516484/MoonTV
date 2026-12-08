@@ -15,7 +15,7 @@ import {
 } from 'react';
 
 import { useSite } from './SiteProvider';
-import { useGlassDragSwitch } from './useGlassDragSwitch';
+import { GlassButton, GlassLens } from '@/components/liquid-glass';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface SidebarContextType {
@@ -185,34 +185,8 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
     });
     return idx;
   })();
-  const {
-    containerRef: sidebarRef,
-    setItemRef: setSidebarItemRef,
-    indicatorStyle: sidebarIndicatorStyle,
-    dragging: sidebarDragging,
-    refresh: refreshSidebarIndicator,
-    handlers: sidebarHandlers,
-  } = useGlassDragSwitch({
-    count: allNavItems.length,
-    activeIndex: sidebarActiveIndex,
-    orientation: 'vertical',
-    onSelect: (index) => {
-      const href = allNavItems[index]?.href;
-      if (!href) return;
-      if (href === '/search') handleSearchClick();
-      else router.push(href);
-      setActive(href);
-    },
-  });
-
-  // 折叠/展开会改变 aside 宽度（300ms 过渡）：虽然竖向位置理论上
-  // 不变，但以防布局在过渡中抖动，切换时和过渡结束后再各量一次，
-  // 让药丸始终贴在当前激活项上，不会停在两项之间。
-  useEffect(() => {
-    refreshSidebarIndicator();
-    const t = window.setTimeout(refreshSidebarIndicator, 350);
-    return () => window.clearTimeout(t);
-  }, [isCollapsed, refreshSidebarIndicator]);
+  const sidebarActiveKey =
+    sidebarActiveIndex >= 0 ? allNavItems[sidebarActiveIndex].href : null;
 
   return (
     <SidebarContext.Provider value={contextValue}>
@@ -220,22 +194,13 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
       <div className='hidden lg:flex'>
         <aside
           data-sidebar
-          ref={sidebarRef as any}
-          {...sidebarHandlers}
-          className={`glass-sidebar glass-drag--vertical liquid-glass fixed top-0 left-0 h-screen transition-all duration-300 overflow-hidden z-10 ${
+          data-glass-host
+          className={`glass-sidebar liquid-glass fixed top-0 left-0 h-screen transition-all duration-300 overflow-hidden z-10 isolate ${
             isCollapsed ? 'w-16' : 'w-64'
           }`}
         >
-          <div
-            className={`glass-indicator ${sidebarDragging ? 'glass-indicator--dragging' : ''}`}
-            aria-hidden='true'
-            style={{
-              ...sidebarIndicatorStyle,
-              left: '12px',
-              right: '12px',
-              width: 'auto',
-            }}
-          />
+          {/* 真玻璃透镜：选中项的玻璃在点击/拖动时滑过去；按住拖动松手会点中最近的导航项并跳转。 */}
+          <GlassLens value={sidebarActiveKey} />
           <div className='flex h-full flex-col'>
             {/* 顶部 Logo 区域 */}
             <div className='relative h-16'>
@@ -248,54 +213,83 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
                   {!isCollapsed && <Logo />}
                 </div>
               </div>
-              <button
-                onClick={handleToggle}
-                className={`absolute top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100/50 transition-colors duration-200 z-10 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-700/50 ${
+              <div
+                className={`absolute top-1/2 -translate-y-1/2 z-10 ${
                   isCollapsed ? 'left-1/2 -translate-x-1/2' : 'right-2'
                 }`}
               >
-                <Menu className='h-4 w-4' />
-              </button>
+                <GlassButton
+                  size='sm'
+                  icon={<Menu />}
+                  aria-label='Toggle sidebar'
+                  onClick={handleToggle}
+                  className='w-8 !px-0'
+                />
+              </div>
             </div>
 
             {/* 首页和搜索导航 */}
             <nav className='px-2 mt-4 space-y-1'>
               <Link
-                ref={setSidebarItemRef(0) as any}
                 href='/'
+                role='tab'
+                aria-selected={active === '/'}
                 onClick={() => setActive('/')}
                 data-active={active === '/'}
-                className={`group relative flex items-center rounded-lg px-2 py-2 pl-4 text-gray-700 data-[active=false]:hover:bg-gray-100/30 hover:text-green-600 data-[active=true]:text-green-700 font-medium transition-colors duration-200 min-h-[40px] dark:text-gray-300 dark:hover:text-green-400 dark:data-[active=true]:text-green-400 ${
+                className={`group relative flex items-center rounded-lg px-2 py-2 pl-4 font-medium transition-colors duration-200 min-h-[40px] ${
                   isCollapsed ? 'w-full max-w-none mx-0' : 'mx-0'
-                } gap-3 justify-start`}
+                } gap-3 justify-start ${
+                  active === '/'
+                    ? 'text-green-700 dark:text-green-400 [[data-glass-traveling]_&]:text-gray-700 [[data-glass-traveling]_&]:dark:text-gray-300'
+                    : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
+                }`}
               >
-                <div className='w-4 h-4 flex items-center justify-center'>
-                  <Home className='h-4 w-4 text-gray-500 group-hover:text-green-600 data-[active=true]:text-green-700 dark:text-gray-400 dark:group-hover:text-green-400 dark:data-[active=true]:text-green-400' />
+                {active === '/' && (
+                  <span
+                    data-glass-highlight
+                    aria-hidden='true'
+                    className='absolute inset-0 rounded-full border border-white/40 bg-white/30 shadow-[0_4px_16px_rgba(46,80,32,0.14)] backdrop-blur-[9px] [[data-glass-moving]_&]:opacity-0 dark:border-white/20 dark:bg-white/15'
+                  />
+                )}
+                <div className='relative z-20 w-4 h-4 flex items-center justify-center'>
+                  <Home className='h-4 w-4' />
                 </div>
                 {!isCollapsed && (
-                  <span className='whitespace-nowrap transition-opacity duration-200 opacity-100'>
+                  <span className='relative z-20 whitespace-nowrap transition-opacity duration-200 opacity-100'>
                     {t('home')}
                   </span>
                 )}
               </Link>
               <Link
-                ref={setSidebarItemRef(1) as any}
                 href='/search'
+                role='tab'
+                aria-selected={active === '/search'}
                 onClick={(e) => {
                   e.preventDefault();
                   handleSearchClick();
                   setActive('/search');
                 }}
                 data-active={active === '/search'}
-                className={`group relative flex items-center rounded-lg px-2 py-2 pl-4 text-gray-700 data-[active=false]:hover:bg-gray-100/30 hover:text-green-600 data-[active=true]:text-green-700 font-medium transition-colors duration-200 min-h-[40px] dark:text-gray-300 dark:hover:text-green-400 dark:data-[active=true]:text-green-400 ${
+                className={`group relative flex items-center rounded-lg px-2 py-2 pl-4 font-medium transition-colors duration-200 min-h-[40px] ${
                   isCollapsed ? 'w-full max-w-none mx-0' : 'mx-0'
-                } gap-3 justify-start`}
+                } gap-3 justify-start ${
+                  active === '/search'
+                    ? 'text-green-700 dark:text-green-400 [[data-glass-traveling]_&]:text-gray-700 [[data-glass-traveling]_&]:dark:text-gray-300'
+                    : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
+                }`}
               >
-                <div className='w-4 h-4 flex items-center justify-center'>
-                  <Search className='h-4 w-4 text-gray-500 group-hover:text-green-600 data-[active=true]:text-green-700 dark:text-gray-400 dark:group-hover:text-green-400 dark:data-[active=true]:text-green-400' />
+                {active === '/search' && (
+                  <span
+                    data-glass-highlight
+                    aria-hidden='true'
+                    className='absolute inset-0 rounded-full border border-white/40 bg-white/30 shadow-[0_4px_16px_rgba(46,80,32,0.14)] backdrop-blur-[9px] [[data-glass-moving]_&]:opacity-0 dark:border-white/20 dark:bg-white/15'
+                  />
+                )}
+                <div className='relative z-20 w-4 h-4 flex items-center justify-center'>
+                  <Search className='h-4 w-4' />
                 </div>
                 {!isCollapsed && (
-                  <span className='whitespace-nowrap transition-opacity duration-200 opacity-100'>
+                  <span className='relative z-20 whitespace-nowrap transition-opacity duration-200 opacity-100'>
                     {t('search')}
                   </span>
                 )}
@@ -321,19 +315,31 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
                   return (
                     <Link
                       key={item.labelKey}
-                      ref={setSidebarItemRef(menuItems.findIndex((m: any) => m.href === item.href) + 2) as any}
                       href={item.href}
+                      role='tab'
+                      aria-selected={isActive}
                       onClick={() => setActive(item.href)}
                       data-active={isActive}
-                      className={`group relative flex items-center rounded-lg px-2 py-2 pl-4 text-sm text-gray-700 data-[active=false]:hover:bg-gray-100/30 hover:text-green-600 data-[active=true]:text-green-700 transition-colors duration-200 min-h-[40px] dark:text-gray-300 dark:hover:text-green-400 dark:data-[active=true]:text-green-400 ${
+                      className={`group relative flex items-center rounded-lg px-2 py-2 pl-4 text-sm transition-colors duration-200 min-h-[40px] ${
                         isCollapsed ? 'w-full max-w-none mx-0' : 'mx-0'
-                      } gap-3 justify-start`}
+                      } gap-3 justify-start ${
+                        isActive
+                          ? 'text-green-700 dark:text-green-400 [[data-glass-traveling]_&]:text-gray-700 [[data-glass-traveling]_&]:dark:text-gray-300'
+                          : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
+                      }`}
                     >
-                      <div className='w-4 h-4 flex items-center justify-center'>
-                        <Icon className='h-4 w-4 text-gray-500 group-hover:text-green-600 data-[active=true]:text-green-700 dark:text-gray-400 dark:group-hover:text-green-400 dark:data-[active=true]:text-green-400' />
+                      {isActive && (
+                        <span
+                          data-glass-highlight
+                          aria-hidden='true'
+                          className='absolute inset-0 rounded-full border border-white/40 bg-white/30 shadow-[0_4px_16px_rgba(46,80,32,0.14)] backdrop-blur-[9px] [[data-glass-moving]_&]:opacity-0 dark:border-white/20 dark:bg-white/15'
+                        />
+                      )}
+                      <div className='relative z-20 w-4 h-4 flex items-center justify-center'>
+                        <Icon className='h-4 w-4' />
                       </div>
                       {!isCollapsed && (
-                        <span className='whitespace-nowrap transition-opacity duration-200 opacity-100'>
+                        <span className='relative z-20 whitespace-nowrap transition-opacity duration-200 opacity-100'>
                           {t(item.labelKey)}
                         </span>
                       )}

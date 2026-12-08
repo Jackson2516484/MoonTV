@@ -1,13 +1,15 @@
 import { ArrowLeft } from 'lucide-react';
 
+import { GlassButton } from '@/components/liquid-glass';
+
 export function BackButton() {
   return (
-    <button
-      onClick={() => window.history.back()}
-      className='glass-icon-btn liquid-glass text-gray-600 dark:text-gray-300'
+    <GlassButton
+      size='md'
+      className='w-10 !px-0'
+      icon={<ArrowLeft />}
       aria-label='Back'
-    >
-      <ArrowLeft className='w-full h-full' />
-    </button>
+      onClick={() => window.history.back()}
+    />
   );
 }

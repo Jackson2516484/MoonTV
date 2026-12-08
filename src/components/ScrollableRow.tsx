@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassButton } from '@/components/liquid-glass';
 
 interface ScrollableRowProps {
   children: React.ReactNode;
@@ -113,27 +114,35 @@ export default function ScrollableRow({
       {/* 旧版箭头定位在 left/right -4.5rem，完全在屏幕外，点不到；
           改成贴在行内两侧的玻璃圆钮，只在可滚动且悬停/聚焦时出现。 */}
       {showLeftScroll && (
-        <button
-          onClick={handleScrollLeftClick}
-          aria-label={t('scrollLeft')}
-          className={`scroll-arrow scroll-arrow--left liquid-glass hidden sm:flex transition-opacity duration-200 ${
+        <div
+          className={`scroll-arrow scroll-arrow--left hidden sm:flex transition-opacity duration-200 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <ChevronLeft className='w-6 h-6 text-gray-600 dark:text-gray-300' />
-        </button>
+          <GlassButton
+            size='md'
+            icon={<ChevronLeft />}
+            aria-label={t('scrollLeft')}
+            onClick={handleScrollLeftClick}
+            className='w-10 !px-0'
+          />
+        </div>
       )}
 
       {showRightScroll && (
-        <button
-          onClick={handleScrollRightClick}
-          aria-label={t('scrollRight')}
-          className={`scroll-arrow scroll-arrow--right liquid-glass hidden sm:flex transition-opacity duration-200 ${
+        <div
+          className={`scroll-arrow scroll-arrow--right hidden sm:flex transition-opacity duration-200 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <ChevronRight className='w-6 h-6 text-gray-600 dark:text-gray-300' />
-        </button>
+          <GlassButton
+            size='md'
+            icon={<ChevronRight />}
+            aria-label={t('scrollRight')}
+            onClick={handleScrollRightClick}
+            className='w-10 !px-0'
+          />
+        </div>
       )}
     </div>
   );

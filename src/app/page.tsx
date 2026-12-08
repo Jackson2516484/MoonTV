@@ -17,8 +17,15 @@ import { getDoubanCategories } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 
 import AIChatPanel from '@/components/AIChatPanel';
-import CapsuleSwitch from '@/components/CapsuleSwitch';
 import ContinueWatching from '@/components/ContinueWatching';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
 import { useSite } from '@/components/SiteProvider';
@@ -163,13 +170,15 @@ function HomeClient() {
       <div className='moontv-container py-4 sm:py-8 overflow-visible'>
         {/* 顶部 Tab 切换 */}
         <div className='mb-8 flex justify-center'>
-          <CapsuleSwitch
+          <GlassTabs
+            aria-label={t('pageSwitch')}
+            size='lg'
+            value={activeTab}
+            onValueChange={(value) => setActiveTab(value as 'home' | 'favorites')}
             options={[
-              { label: t('home'), value: 'home' },
-              { label: t('favorites'), value: 'favorites' },
+              { value: 'home', label: t('home') },
+              { value: 'favorites', label: t('favorites') },
             ]}
-            active={activeTab}
-            onChange={(value) => setActiveTab(value as 'home' | 'favorites')}
           />
         </div>
 
@@ -182,15 +191,15 @@ function HomeClient() {
                   {t('myFavorites')}
                 </h2>
                 {favoriteItems.length > 0 && (
-                  <button
-                    className='text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                  <GlassButton
+                    size='sm'
                     onClick={async () => {
                       await clearAllFavorites();
                       setFavoriteItems([]);
                     }}
                   >
                     {t('clear')}
-                  </button>
+                  </GlassButton>
                 )}
               </div>
               <div className='moontv-grid'>
@@ -362,49 +371,42 @@ function HomeClient() {
           )}
         </div>
       </div>
-      {announcement && showAnnouncement && (
-        <div
-          className={`fixed inset-0 z-[70] flex items-center justify-center bg-black/50 backdrop-blur-sm dark:bg-black/70 p-4 transition-opacity duration-300 ${
-            showAnnouncement ? '' : 'opacity-0 pointer-events-none'
-          }`}
+      {announcement && (
+        <GlassDialog
+          open={showAnnouncement}
+          onOpenChange={(open) => {
+            if (!open) handleCloseAnnouncement(announcement);
+          }}
         >
-          <div className='liquid-glass liquid-glass-card relative w-full max-w-md p-6 transform transition-all duration-300'>
-            <div className='flex justify-between items-start mb-4'>
-              <h3 className='text-2xl font-bold tracking-tight text-gray-800 dark:text-white border-b border-green-500 pb-1'>
-                {t('announcementTitle')}
-              </h3>
-              <button
+          <GlassDialogContent>
+            <GlassDialogTitle>{t('announcementTitle')}</GlassDialogTitle>
+            {/* 公告可能很长：在子元素里滚，pane 本身不滚 */}
+            <div className='min-h-0 overflow-y-auto'>
+              <p className='text-[15px] leading-6 text-pretty opacity-80'>
+                {announcement}
+              </p>
+            </div>
+            <GlassDialogFooter>
+              <GlassDialogClose
+                variant='solid'
                 onClick={() => handleCloseAnnouncement(announcement)}
-                className='text-gray-400 hover:text-gray-500 dark:text-gray-500 dark:hover:text-white transition-colors'
-                aria-label={t('close')}
-              ></button>
-            </div>
-            <div className='mb-6'>
-              <div className='relative overflow-hidden rounded-lg mb-4 bg-green-50 dark:bg-green-900/20'>
-                <div className='absolute inset-y-0 left-0 w-1.5 bg-green-500 dark:bg-green-400'></div>
-                <p className='ml-4 text-gray-600 dark:text-gray-300 leading-relaxed'>
-                  {announcement}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => handleCloseAnnouncement(announcement)}
-              className='w-full rounded-lg bg-gradient-to-r from-green-600 to-green-700 px-4 py-3 text-white font-medium shadow-md hover:shadow-lg hover:from-green-700 hover:to-green-800 dark:from-green-600 dark:to-green-700 dark:hover:from-green-700 dark:hover:to-green-800 transition-all duration-300 transform hover:-translate-y-0.5'
-            >
-              {t('gotIt')}
-            </button>
-          </div>
-        </div>
+              >
+                {t('gotIt')}
+              </GlassDialogClose>
+            </GlassDialogFooter>
+          </GlassDialogContent>
+        </GlassDialog>
       )}
 
       {/* AI问片入口（浮动按钮） */}
-      <button
+      <GlassButton
+        size='lg'
+        material='tinted'
+        className='moontv-fab fixed right-4 z-[4000] w-12 !px-0 bg-purple-500 text-white hover:bg-purple-600 lg:hidden'
+        icon={<Bot />}
+        aria-label={t('aiAsk')}
         onClick={() => setShowAIChat(true)}
-        className='moontv-fab fixed right-4 z-[4000] flex h-12 w-12 items-center justify-center rounded-full bg-purple-500 text-white shadow-lg hover:bg-purple-600 active:scale-95 transition-all lg:hidden'
-        title={t('aiAsk')}
-      >
-        <Bot className='h-6 w-6' />
-      </button>
+      />
 
       {/* AI问片面板 */}
       <AIChatPanel

@@ -21,16 +21,45 @@
   --moontv-safe-right: env(safe-area-inset-right, 0px);
 }
 
-/* ---------- 全站底色：浅草绿（柔和不刺眼），深色模式用深草绿 ---------- */
+/* ---------- 全站底色：浅草绿（柔和不刺眼），深色模式用深草绿 ----------
+ * v4（2026-12-09，Liquid Glass 落地）：纯色改成克制的柔和渐变。透明玻璃身后
+ * 必须有深浅变化可折射——纯色平铺会让真玻璃看起来像灰药丸。渐变只做深浅，
+ * 不做多彩：浅色纵向由稍深的鼠尾草绿过渡到现有浅草绿再到更浅的冷调，顶部再加
+ * 一层很淡的径向高光；深色边缘更深、中间略亮。整体仍是安静的中性舞台，不抢
+ * 海报的风头。background-attachment: fixed 让渐变相对视口固定，滚动时玻璃身
+ * 后的深浅稳定；html 上留一个同色打底，避免短页面底部露白。 */
 
+html:not(.dark) {
+  background-color: #e3f1d2;
+}
 html:not(.dark) body {
-  /* v3：底色不用渐变，改成纯色浅草绿，比之前再深一点 */
-  background: #e3f1d2;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #d2e4c0 0%, #e3f1d2 45%, #edf5e3 100%);
+  background-attachment: fixed;
 }
 
+html.dark {
+  background-color: #223522;
+}
 html.dark body {
-  /* 深色模式同样用纯色深草绿 */
-  background: #223522;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(120, 180, 120, 0.12), rgba(120, 180, 120, 0) 70%),
+    linear-gradient(180deg, #1b2c1c 0%, #253a25 45%, #1a2a1a 100%);
+  background-attachment: fixed;
+}
+
+/* 与 body 同款的页面背景渐变，供全屏覆盖层（如 AI 聊天面板）复用，
+ * 让里面的真玻璃折射到和页面一样的底色，而不是一块纯色。 */
+.moontv-page-bg {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #d2e4c0 0%, #e3f1d2 45%, #edf5e3 100%);
+}
+html.dark .moontv-page-bg {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(120, 180, 120, 0.12), rgba(120, 180, 120, 0) 70%),
+    linear-gradient(180deg, #1b2c1c 0%, #253a25 45%, #1a2a1a 100%);
 }
 
 /* ---------- Liquid Glass primitives ---------- */

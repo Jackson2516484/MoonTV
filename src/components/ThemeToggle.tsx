@@ -6,6 +6,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
+import { GlassButton } from '@/components/liquid-glass';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export function ThemeToggle() {
@@ -50,16 +51,12 @@ export function ThemeToggle() {
   };
 
   return (
-    <button
-      onClick={toggleTheme}
-      className='glass-icon-btn liquid-glass text-gray-600 dark:text-gray-300'
+    <GlassButton
+      size='md'
+      className='w-10 !px-0'
+      icon={resolvedTheme === 'dark' ? <Sun /> : <Moon />}
       aria-label={t('toggleTheme')}
-    >
-      {resolvedTheme === 'dark' ? (
-        <Sun className='w-full h-full' />
-      ) : (
-        <Moon className='w-full h-full' />
-      )}
-    </button>
+      onClick={toggleTheme}
+    />
   );
 }

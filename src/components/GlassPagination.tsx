@@ -3,6 +3,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { useLanguage } from '@/contexts/LanguageContext';
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassButtonGroupText,
+} from '@/components/liquid-glass';
 
 interface GlassPaginationProps {
   /** 当前页（0 开始），与豆瓣页 / 选集分页保持一致 */
@@ -56,25 +62,22 @@ export default function GlassPagination({
             ? ` · ${t('loadedAll')}`
             : ''}
       </p>
-      <div className='glass-tabs liquid-glass flex items-center gap-1'>
-        <button
-          type='button'
+      <GlassButtonGroup aria-label='Pagination'>
+        <GlassButtonGroupItem
           onClick={onPrev}
           disabled={currentPage === 0 || loading}
           aria-label={t('prevPage')}
-          className='glass-page-chip flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none'
+          className='gap-1'
         >
           <ChevronLeft className='h-4 w-4' />
           {t('prevPage')}
-        </button>
-        <span
-          aria-current='page'
-          className='glass-page-chip glass-page-chip--active'
-        >
+        </GlassButtonGroupItem>
+        <GlassButtonGroupSeparator />
+        <GlassButtonGroupText aria-current='page'>
           {pageNo}
-        </span>
-        <button
-          type='button'
+        </GlassButtonGroupText>
+        <GlassButtonGroupSeparator />
+        <GlassButtonGroupItem
           onClick={onNext}
           disabled={!hasMore || loading}
           aria-label={
@@ -84,12 +87,12 @@ export default function GlassPagination({
                 ? resolvedNextLabel
                 : t('loadedAll')
           }
-          className='glass-page-chip flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none'
+          className='gap-1'
         >
           {loading ? t('loading') : reachedLimit && maxPages ? t('pageLimitReached').replace('{max}', String(maxPages)) : resolvedNextLabel}
           <ChevronRight className='h-4 w-4' />
-        </button>
-      </div>
+        </GlassButtonGroupItem>
+      </GlassButtonGroup>
       {pageSize > 0 && (
         <p className='text-[11px] text-gray-400 dark:text-gray-500'>
           {reachedLimit && maxPages

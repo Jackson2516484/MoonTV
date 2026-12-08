@@ -1,6 +1,7 @@
 'use client';
 
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassButton } from '@/components/liquid-glass';
 
 export default function LanguageSelector() {
   const { language, setLanguage } = useLanguage();
@@ -17,17 +18,19 @@ export default function LanguageSelector() {
   return (
     <div className="grid grid-cols-2 gap-2">
       {languages.map((lang) => (
-        <button
+        <GlassButton
           key={lang.code}
           onClick={() => setLanguage(lang.code)}
-          className={`px-3 py-2.5 text-sm font-medium rounded-xl border transition-colors ${
+          aria-pressed={language === lang.code}
+          material={language === lang.code ? 'tinted' : 'clear'}
+          className={`w-full ${
             language === lang.code
-              ? 'bg-green-500/15 border-green-500/60 text-green-700 dark:text-green-300'
-              : 'border-black/10 dark:border-white/10 bg-white/50 dark:bg-white/5 text-gray-700 dark:text-gray-200 hover:bg-white/70 dark:hover:bg-white/10'
+              ? 'bg-green-500/15 text-green-700 dark:text-green-300'
+              : 'text-gray-700 dark:text-gray-200'
           }`}
         >
           {lang.label}
-        </button>
+        </GlassButton>
       ))}
     </div>
   );

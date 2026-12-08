@@ -16,6 +16,7 @@ import GlassPagination from '@/components/GlassPagination';
 import PageLayout from '@/components/PageLayout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import VideoCard from '@/components/VideoCard';
+import { GlassButton } from '@/components/liquid-glass';
 
 /** 按需加载：默认只加载第 1 页；后面的页下滑到底自动加载，也可以点
  * “下一页 / 加载更多”手动加载，最多加载 20 页（每页 25 条，共 500 条），
@@ -509,12 +510,13 @@ function DoubanPageClient() {
           {!loading && loadError && doubanData.length === 0 && (
             <div className='text-center py-8'>
               <p className='text-gray-500 mb-4'>{loadError}</p>
-              <button
+              <GlassButton
                 onClick={() => loadInitialData()}
-                className='px-5 py-2 rounded-full bg-green-600 text-white text-sm'
+                material='tinted'
+                className='bg-green-600 text-white'
               >
                 {t('doubanReload')}
-              </button>
+              </GlassButton>
             </div>
           )}
 

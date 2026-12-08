@@ -10,9 +10,9 @@ import React, {
 } from 'react';
 
 import { SearchResult } from '@/lib/types';
-import { useGlassDragSwitch } from './useGlassDragSwitch';
 import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassTabs } from '@/components/liquid-glass';
 
 // 定义视频信息类型
 interface VideoInfo {
@@ -91,27 +91,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const [activeTab, setActiveTab] = useState<'episodes' | 'sources'>(
     totalEpisodes > 1 ? 'episodes' : 'sources'
   );
-  // iOS 27 滑动式流式玻璃：手指按住选集/换源条滑动，玻璃滑块跟手指走，
-  // 松手吸附到最近的分页并切换；轻点仍走原来的按钮点击。
   const tabOptions: ('episodes' | 'sources')[] =
     totalEpisodes > 1 ? ['episodes', 'sources'] : ['sources'];
-  const tabActiveIndex = tabOptions.indexOf(activeTab);
-  const {
-    containerRef: tabContainerRef,
-    setItemRef: setTabItemRef,
-    indicatorStyle: tabIndicatorStyle,
-    dragging: tabDragging,
-    handlers: tabHandlers,
-  } = useGlassDragSwitch({
-    count: tabOptions.length,
-    activeIndex: tabActiveIndex,
-    orientation: 'horizontal',
-    onSelect: (index) => {
-      const tab = tabOptions[index];
-      if (tab === 'sources') handleSourceTabClick();
-      else if (tab) setActiveTab(tab);
-    },
-  });
 
 
   // 当前分页索引（0 开始）
@@ -328,44 +309,21 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
   return (
     <div className='md:ml-2 px-4 py-3 h-full rounded-3xl liquid-glass flex flex-col overflow-hidden relative'>
-      {/* 主要的 Tab 切换：流式透明玻璃胶囊，选集 / 换源 */}
-      <div ref={tabContainerRef as any} {...tabHandlers} className='glass-tabs glass-drag liquid-glass relative flex mb-3 flex-shrink-0 self-center w-full max-w-md' role='tablist' aria-label={t('episodeOrSourceTab')}>
-        <div className={`glass-indicator ${tabDragging ? 'glass-indicator--dragging' : ''}`} style={tabIndicatorStyle} />
-        {totalEpisodes > 1 && (
-          <button
-            type='button'
-            role='tab'
-            aria-selected={activeTab === 'episodes'}
-            onClick={() => setActiveTab('episodes')}
-            ref={setTabItemRef(tabOptions.indexOf('episodes')) as any}
-            className={`relative z-10 flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
-              ${
-                activeTab === 'episodes'
-                  ? 'text-gray-900 dark:text-gray-100'
-                  : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
-              }
-            `.trim()}
-          >
-            {t('选集')}
-          </button>
-        )}
-        <button
-          type='button'
-          role='tab'
-          aria-selected={activeTab === 'sources'}
-          onClick={handleSourceTabClick}
-          ref={setTabItemRef(tabOptions.indexOf('sources')) as any}
-          className={`relative z-10 flex-1 py-2 px-4 text-center cursor-pointer transition-all duration-200 font-medium rounded-full min-h-[40px]
-            ${
-              activeTab === 'sources'
-                ? 'text-gray-900 dark:text-gray-100'
-                : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
-            }
-          `.trim()}
-        >
-          {t('换源')}
-        </button>
-      </div>
+      {/* 主要的 Tab 切换：选集 / 换源 */}
+      <GlassTabs
+        aria-label={t('episodeOrSourceTab')}
+        size='lg'
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'sources') handleSourceTabClick();
+          else setActiveTab(value as 'episodes');
+        }}
+        options={tabOptions.map((tab) => ({
+          value: tab,
+          label: t(tab === 'episodes' ? '选集' : '换源'),
+        }))}
+        className='mb-3 flex-shrink-0 self-center'
+      />
 
       {/* 选集 Tab 内容 */}
       {activeTab === 'episodes' && (

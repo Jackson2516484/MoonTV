@@ -2,9 +2,10 @@
 
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { useGlassDragSwitch } from './useGlassDragSwitch';
+import React from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { GlassTabs } from '@/components/liquid-glass';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 
 interface CustomCategory {
   name: string;
@@ -20,55 +21,6 @@ interface DoubanCustomSelectorProps {
   onSecondaryChange: (value: string) => void;
 }
 
-/* 一行胶囊选择器：iOS 27 滑动式流式玻璃，手指按住滑动，玻璃滑块跟
- * 手指走，松手吸附到最近的选项并切换；轻点仍走原来的按钮点击。 */
-const CapsuleRow: React.FC<{
-  options: { label: string; value: string }[];
-  activeValue: string | undefined;
-  onChange: (value: string) => void;
-}> = ({ options, activeValue, onChange }) => {
-  const activeIndex = options.findIndex((opt) => opt.value === activeValue);
-  const { containerRef, setItemRef, indicatorStyle, dragging, handlers } =
-    useGlassDragSwitch({
-      count: options.length,
-      activeIndex,
-      orientation: 'horizontal',
-      onSelect: (index) => {
-        const value = options[index]?.value;
-        if (value !== undefined && value !== activeValue) onChange(value);
-      },
-    });
-
-  return (
-    <div
-      ref={containerRef as any}
-      {...handlers}
-      className='glass-tabs glass-drag liquid-glass relative inline-flex rounded-full p-0.5 sm:p-1'
-    >
-      {/* 滑动的玻璃背景指示器 */}
-      <div className={`glass-indicator ${dragging ? 'glass-indicator--dragging' : ''}`} style={indicatorStyle} />
-
-      {options.map((option, index) => {
-        const isActive = activeValue === option.value;
-        return (
-          <button
-            key={option.value}
-            ref={setItemRef(index) as any}
-            onClick={() => onChange(option.value)}
-            className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
-              isActive
-                ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-};
-
 const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
   customCategories,
   primarySelection,
@@ -77,8 +29,6 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
   onSecondaryChange,
 }) => {
   const { t } = useLanguage();
-  // 二级选择器滚动容器的ref
-  const secondaryScrollContainerRef = useRef<HTMLDivElement>(null);
 
   // 根据 customCategories 生成一级选择器选项（按 type 分组，电影优先）
   const primaryOptions = React.useMemo(() => {
@@ -106,30 +56,6 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
       }));
   }, [customCategories, primarySelection]);
 
-  // 处理二级选择器的鼠标滚轮事件（原生 DOM 事件）
-  const handleSecondaryWheel = React.useCallback((e: WheelEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const container = secondaryScrollContainerRef.current;
-    if (container) {
-      const scrollAmount = e.deltaY * 2;
-      container.scrollLeft += scrollAmount;
-    }
-  }, []);
-
-  // 添加二级选择器的鼠标滚轮事件监听器（滚轮事件会从胶囊冒泡到滚动容器）
-  useEffect(() => {
-    const scrollContainer = secondaryScrollContainerRef.current;
-    if (scrollContainer && secondaryOptions.length > 0) {
-      scrollContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-      return () => {
-        scrollContainer.removeEventListener('wheel', handleSecondaryWheel);
-      };
-    }
-  }, [handleSecondaryWheel, secondaryOptions]);
-
   // 如果没有自定义分类，则不渲染任何内容
   if (!customCategories || customCategories.length === 0) {
     return null;
@@ -139,34 +65,30 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
     <div className='space-y-4 sm:space-y-6'>
       {/* 两级选择器包装 */}
       <div className='space-y-3 sm:space-y-4'>
-        {/* 一级选择器 */}
+        {/* 一级选择器：电影 / 电视剧，只有两个选项，用 Tabs */}
         <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
             {t('mediaType')}
           </span>
-          <div className='overflow-x-auto'>
-            <CapsuleRow
-              options={primaryOptions}
-              activeValue={primarySelection || primaryOptions[0]?.value}
-              onChange={onPrimaryChange}
-            />
-          </div>
+          <GlassTabs
+            aria-label={t('mediaType')}
+            size='md'
+            value={primarySelection || primaryOptions[0]?.value || ''}
+            onValueChange={onPrimaryChange}
+            options={primaryOptions}
+          />
         </div>
 
-        {/* 二级选择器 */}
+        {/* 二级选择器：分类列表较长，用 Select */}
         {secondaryOptions.length > 0 && (
-          <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-            <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              {t('playlist')}
-            </span>
-            <div ref={secondaryScrollContainerRef} className='overflow-x-auto'>
-              <CapsuleRow
-                options={secondaryOptions}
-                activeValue={secondarySelection || secondaryOptions[0]?.value}
-                onChange={onSecondaryChange}
-              />
-            </div>
-          </div>
+          <GlassSelect
+            label={t('playlist')}
+            value={secondarySelection || secondaryOptions[0]?.value || null}
+            onValueChange={(v) => {
+              if (v) onSecondaryChange(v);
+            }}
+            options={secondaryOptions}
+          />
         )}
       </div>
     </div>
