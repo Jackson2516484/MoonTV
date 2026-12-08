@@ -18,7 +18,6 @@ import { processImageUrl } from '@/lib/utils';
 
 import { ImagePlaceholder } from '@/components/ImagePlaceholder';
 import { useTmdbTranslation } from '@/components/useTmdbTranslation';
-import { GlassCard } from '@/components/liquid-glass';
 
 interface VideoCardProps {
   id?: string;
@@ -279,7 +278,7 @@ export default function VideoCard({
   }, [from, isAggregate, actualDoubanId, rate]);
 
   return (
-    <GlassCard
+    <div
       className='video-card-glass group relative w-full cursor-pointer rounded-[14px]'
       onClick={handleClick}
       role='group'
@@ -401,6 +400,6 @@ export default function VideoCard({
           </span>
         )}
       </div>
-    </GlassCard>
+    </div>
   );
 }
