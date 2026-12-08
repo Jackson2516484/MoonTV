@@ -245,7 +245,7 @@ async function requestGeminiChat(
 
   const statusHint =
     lastStatus === 404
-      ? '（模型不存在或不可用：请检查头像菜单 AI 设置中的模型名称，例如 gemini-3-flash-preview，并在 Gemini 官网确认该模型已开放）'
+      ? '（模型不存在或不可用：请检查头像菜单 AI 设置中的模型名称，例如 gemini-2.5-flash，并在 Gemini 官网确认该模型已开放）'
       : lastStatus === 400
         ? '（API Key 无效或请求格式不正确：请检查头像菜单 AI 设置中的 API Key 是否完整，可到 https://aistudio.google.com/apikey 重新生成后复制，并确认模型名称正确）'
         : lastStatus === 403

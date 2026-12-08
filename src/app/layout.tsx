@@ -5,6 +5,7 @@ import { Inter } from 'next/font/google';
 
 import './globals.css';
 import './liquid-glass.css';
+import './glass-v3-compat.css';
 import 'sweetalert2/dist/sweetalert2.min.css';
 
 import { getConfig } from '@/lib/config';

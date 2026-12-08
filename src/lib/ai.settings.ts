@@ -52,7 +52,7 @@ export const AI_PROVIDERS: AIProviderPreset[] = [
     key: 'gemini',
     label: 'Google Gemini',
     baseURL: 'https://generativelanguage.googleapis.com/v1beta',
-    model: 'gemini-3-flash-preview',
+    model: 'gemini-2.0-flash',
   },
   { key: 'custom', label: '自定义', baseURL: '', model: '' },
 ];

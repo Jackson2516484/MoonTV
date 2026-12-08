@@ -9,11 +9,22 @@ import { createPortal } from 'react-dom';
 import { checkForUpdates, CURRENT_VERSION, UpdateStatus } from '@/lib/version';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-export function VersionDisplay({ className }: { className?: string }) {
+export function VersionDisplay({
+  className,
+  donateOpen,
+  onDonateOpenChange,
+}: {
+  className?: string;
+  /** 受控的捐赠弹窗开关：不传时用内部 state。UserMenu 传它，在开弹窗时先关菜单。 */
+  donateOpen?: boolean;
+  onDonateOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useLanguage();
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
   const [isChecking, setIsChecking] = useState(true);
-  const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
+  const [internalDonateOpen, setInternalDonateOpen] = useState(false);
+  const isDonateModalOpen = donateOpen ?? internalDonateOpen;
+  const setIsDonateModalOpen = onDonateOpenChange ?? setInternalDonateOpen;
 
   useEffect(() => {
     const checkUpdate = async () => {

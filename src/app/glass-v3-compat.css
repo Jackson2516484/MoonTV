@@ -1,0 +1,72 @@
+/* Tailwind v3 compatibility for the Liquid Glass kit (bilalgursen/liquid-glass).
+ * The kit targets Tailwind v4; these plain-CSS rules define the handful of
+ * v4-only utilities it uses, so the kit's files stay verbatim. Only the
+ * no-WebGL fallback tint/blur, the dialog backdrop dim, menu transform-origin,
+ * and currentColor-with-opacity interaction states depend on them — the WebGL
+ * glass itself does not use Tailwind. Verified missing under Tailwind v3.4.17
+ * with the Tailwind CLI against the real src content (2026-12-09).
+ *
+ * Selectors use [class~="..."] so no escaping is needed: the attribute value
+ * matches the exact class token Tailwind v4 would have generated. */
+
+[class~="bg-white/(--glass-card-tint)"] {
+  background-color: rgb(255 255 255 / var(--glass-card-tint));
+}
+[class~="backdrop-blur-(--glass-card-blur)"] {
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+}
+.dark [class~="dark:bg-[#282828]/(--glass-card-tint-dark)"] {
+  background-color: rgb(40 40 40 / var(--glass-card-tint-dark));
+}
+[class~="bg-black/(--glass-dialog-dim)"] {
+  background-color: rgb(0 0 0 / var(--glass-dialog-dim));
+}
+[class~="origin-(--transform-origin)"] {
+  transform-origin: var(--transform-origin);
+}
+
+/* currentColor with an opacity: Tailwind v3 cannot apply an alpha to
+ * currentColor (v4 does it with color-mix). Used by the dialog's quiet
+ * buttons, menu/dropdown item highlights and separators, and the search
+ * completion chip. */
+[class~="bg-current/8"] {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+[class~="bg-current/10"] {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+[class~="bg-current/15"] {
+  background-color: color-mix(in srgb, currentColor 15%, transparent);
+}
+[class~="hover:bg-current/15"]:hover {
+  background-color: color-mix(in srgb, currentColor 15%, transparent);
+}
+[class~="data-[highlighted]:bg-current/10"][data-highlighted] {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+[class~="data-[open]:bg-current/10"][data-open] {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+[class~="data-[highlighted]:bg-black/8"][data-highlighted] {
+  background-color: rgb(0 0 0 / 0.08);
+}
+.dark [class~="dark:data-[highlighted]:bg-white/12"][data-highlighted] {
+  background-color: rgb(255 255 255 / 0.12);
+}
+[class~="text-current/50"] {
+  color: color-mix(in srgb, currentColor 50%, transparent);
+}
+[class~="placeholder:text-current/50"]::placeholder {
+  color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+/* Spacing/sizing values outside Tailwind v3's default scale. */
+[class~="px-4.5"] {
+  padding-left: 1.125rem;
+  padding-right: 1.125rem;
+}
+[class~="size-5.5"] {
+  width: 1.375rem;
+  height: 1.375rem;
+}
