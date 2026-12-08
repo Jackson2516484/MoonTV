@@ -179,7 +179,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data = (await res.json().catch(() => ({}))) as any;
         throw new Error(data.error || `${t('adminOpFailed')}: ${res.status}`);
       }
 
@@ -272,7 +272,7 @@ const UserConfig = ({ config, role, refreshConfig }: UserConfigProps) => {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data = (await res.json().catch(() => ({}))) as any;
         throw new Error(data.error || `${t('adminOpFailed')}: ${res.status}`);
       }
 
@@ -690,7 +690,7 @@ const VideoSourceConfig = ({
       });
 
       if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
+        const data = (await resp.json().catch(() => ({}))) as any;
         throw new Error(data.error || `${t('adminOpFailed')}: ${resp.status}`);
       }
 
@@ -1038,7 +1038,7 @@ const CategoryConfig = ({
       });
 
       if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
+        const data = (await resp.json().catch(() => ({}))) as any;
         throw new Error(data.error || `${t('adminOpFailed')}: ${resp.status}`);
       }
 
@@ -1398,7 +1398,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
       });
 
       if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
+        const data = (await resp.json().catch(() => ({}))) as any;
         throw new Error(data.error || `${t('adminSaveFailed')}: ${resp.status}`);
       }
 

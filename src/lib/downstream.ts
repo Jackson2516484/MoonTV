@@ -40,7 +40,7 @@ export async function searchFromApi(
       return [];
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as any;
     if (
       !data ||
       !data.list ||
@@ -126,7 +126,7 @@ export async function searchFromApi(
 
             if (!pageResponse.ok) return [];
 
-            const pageData = await pageResponse.json();
+            const pageData = (await pageResponse.json()) as any;
 
             if (!pageData || !pageData.list || !Array.isArray(pageData.list))
               return [];
@@ -174,7 +174,7 @@ export async function searchFromApi(
       const additionalResults = await Promise.all(additionalPagePromises);
 
       // 合并所有页的结果
-      additionalResults.forEach((pageResults) => {
+      additionalResults.forEach((pageResults: any[]) => {
         if (pageResults.length > 0) {
           results.push(...pageResults);
         }
@@ -214,7 +214,7 @@ export async function getDetailFromApi(
     throw new Error(`详情请求失败: ${response.status}`);
   }
 
-  const data = await response.json();
+  const data = (await response.json()) as any;
 
   if (
     !data ||

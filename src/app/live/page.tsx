@@ -215,7 +215,7 @@ function LivePageClient() {
       try {
         const res = await fetch('/api/live/sources');
         if (res.ok) {
-          const data = await res.json();
+          const data = (await res.json()) as any;
           setConfigSources(Array.isArray(data.data) ? data.data : []);
         }
       } catch (err) {
@@ -286,7 +286,7 @@ function LivePageClient() {
           })),
         }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as any;
       if (res.ok && data.success && data.programs) {
         setPrograms((prev) => ({ ...prev, ...data.programs }));
         // 顺带把节目单存进频道缓存，复访直接可用
@@ -370,7 +370,7 @@ function LivePageClient() {
       const res = await fetch(`/api/live/channels?${params.toString()}`, {
         cache: 'no-store',
       });
-      const data = await res.json();
+      const data = (await res.json()) as any;
       if (!res.ok) {
         throw new Error(data.error || t('liveLoadChannelsFailed'));
       }
@@ -1265,7 +1265,7 @@ function LivePageClient() {
       const res = await fetch(`/api/live/channels?${params.toString()}`, {
         cache: 'no-store',
       });
-      const data = await res.json();
+      const data = (await res.json()) as any;
       if (!res.ok) {
         throw new Error(data.error || t('liveImportFailed'));
       }

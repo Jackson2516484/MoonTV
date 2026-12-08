@@ -207,7 +207,7 @@ export async function downloadM3u8(
         `获取播放列表失败: HTTP ${listResponse.status}`,
     );
   }
-  const data = await listResponse.json();
+  const data = (await listResponse.json()) as any;
   const segments: string[] = Array.isArray(data.segments) ? data.segments : [];
   if (segments.length === 0) {
     throw new Error('播放列表中没有找到分片');

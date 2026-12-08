@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
           { status: 502 },
         );
       }
-      const data = await res.json();
+      const data = (await res.json()) as any;
       const models = Array.isArray(data.models)
         ? Array.from(
             new Set(
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
         { status: 502 },
       );
     }
-    const data = await res.json();
+    const data = (await res.json()) as any;
     const models = Array.isArray(data.data)
       ? Array.from(
           new Set(

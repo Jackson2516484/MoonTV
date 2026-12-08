@@ -68,11 +68,11 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
       });
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
+        const data = (await response.json().catch(() => ({}))) as any;
         throw new Error(data.error || t('aiCommentsFailed'));
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as any;
       setComments(Array.isArray(data.comments) ? data.comments : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('aiCommentsFailed'));

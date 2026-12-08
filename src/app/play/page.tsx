@@ -675,7 +675,7 @@ function PlayPageClient() {
         if (!response.ok) {
           throw new Error('搜索失败');
         }
-        const data = await response.json();
+        const data = (await response.json()) as any;
 
         // 处理搜索结果，根据规则过滤
         const results = data.results.filter(

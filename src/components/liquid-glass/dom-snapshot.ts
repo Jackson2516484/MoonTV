@@ -697,7 +697,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
           if (isEmpty(rect) || !intersects(rect)) continue
         }
         const [layer, z] = layerOf(childStyle, inFlexOrGrid)
-        children.push({ node, childStyle, layer, z, rect })
+        children.push({ node: node as ChildNode, childStyle, layer, z, rect })
       }
       // The sort is stable: within a layer, document order.
       children.sort((a, b) => a.layer - b.layer || a.z - b.z)

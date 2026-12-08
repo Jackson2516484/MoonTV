@@ -120,7 +120,7 @@ export default function AIChatPanel({
           }
           const res = await fetch(`/api/ai/models?${params.toString()}`);
           if (!res.ok) return;
-          const data = await res.json();
+          const data = (await res.json()) as any;
           const list: string[] = Array.isArray(data.models)
             ? data.models
             : [];
@@ -195,7 +195,7 @@ export default function AIChatPanel({
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data = (await res.json().catch(() => ({}))) as any;
         throw new Error(data.error || t('aiRequestFailed'));
       }
 
@@ -239,7 +239,7 @@ export default function AIChatPanel({
           }
         }
       } else {
-        const data = await res.json();
+        const data = (await res.json()) as any;
         assistantText = data.content || '';
         setMessages([
           ...nextMessages,

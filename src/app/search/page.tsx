@@ -170,7 +170,7 @@ function SearchPageClient() {
       const response = await fetch(
         `/api/search?q=${encodeURIComponent(query.trim())}`
       );
-      const data = await response.json();
+      const data = (await response.json()) as any;
       let results = data.results;
       if (
         typeof window !== 'undefined' &&

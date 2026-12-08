@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '未登录' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = (await request.json()) as any;
     const { key, config } = body;
 
     if (!key || !config) {

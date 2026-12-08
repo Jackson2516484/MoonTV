@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 // 频道较多时用 POST，避免 GET 参数超长
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = (await request.json().catch(() => ({}))) as any;
     const url = body.url as string | undefined;
     if (!url) {
       return NextResponse.json({ error: '缺少 url 参数' }, { status: 400 });

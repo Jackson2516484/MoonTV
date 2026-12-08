@@ -75,7 +75,7 @@ export async function scanDlnaDevices(): Promise<DlnaDevice[]> {
   if (!res.ok) {
     throw new Error(`投屏服务不可用 (HTTP ${res.status})`);
   }
-  const data = await res.json();
+  const data = (await res.json()) as any;
   return Array.isArray(data.devices) ? data.devices : [];
 }
 
