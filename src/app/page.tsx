@@ -193,9 +193,10 @@ function HomeClient() {
                 {favoriteItems.length > 0 && (
                   <GlassButton
                     size='sm'
-                    onClick={async () => {
-                      await clearAllFavorites();
-                      setFavoriteItems([]);
+                    onClick={() => {
+                      // 不用 async：onClick 返回 Promise 会让 UI SDK Button 进入 pending，
+                      // pending 期间的点按会被拒掉。直接 fire-and-forget，清完再刷新列表。
+                      void clearAllFavorites().then(() => setFavoriteItems([]));
                     }}
                   >
                     {t('clear')}

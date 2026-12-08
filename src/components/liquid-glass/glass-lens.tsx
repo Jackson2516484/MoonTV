@@ -177,6 +177,8 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     let target: Box | null = null
     let active = false
     let pressed = false
+    /** The option a press landed on: a held tap chooses it even if the browser never sends the click. */
+    let pressedOption: HTMLElement | null = null
     /** The one pointer a press follows: a second finger on the options changes nothing. */
     let finger = -1
     /** Whether the selection last changed by a key (an arrow): the lens is there at once then, as a key is pressed often. */
@@ -250,6 +252,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       active = false
       press.x = press.v = 0
       apart = leaving = false
+      pressedOption = null
       bud.x = 1
       bud.v = 0
       fade?.cancel()
@@ -504,6 +507,21 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       fade?.reverse()
       engine.wake()
     }
+    // Held past HOLD and let go, but no click arrived within GRACE: choose the pressed option
+    // ourselves (a tap the browser swallowed must still switch), the way a drag's release does.
+    // The click, if it changes the value, hands the lens to the new selection through sync; if
+    // not, leave() takes the glass out. Only for a held tap, never for a drag (whose release
+    // already chose) and never for a cancelled press (a scroll chooses nothing).
+    const chooseAfterGrace = () => {
+      graceTimer = 0
+      const el = pressedOption
+      pressedOption = null
+      if (apart && el && !el.querySelector('[data-glass-highlight]') && !el.matches(':disabled, [aria-disabled="true"], [data-disabled]')) {
+        el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
+        el.click()
+      }
+      leave()
+    }
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== finger) return
       const x = localX(e)
@@ -534,10 +552,12 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
         } else apart = false // Dragged back over the selected option, the glass settles on it like any dragged lens.
       }
       // Let go where it appeared: the click that follows chooses the option. A press that is
-      // cancelled, or one no click follows, chooses nothing.
+      // cancelled chooses nothing. A held tap whose click never comes (the browser held the press
+      // past HOLD and then dropped the click) chooses the pressed option itself after GRACE;
+      // a drag's release already chose, so it keeps the plain way out.
       if (apart) {
         if (e.type === 'pointercancel') leave()
-        else graceTimer = window.setTimeout(leave, GRACE)
+        else graceTimer = window.setTimeout(moved ? leave : chooseAfterGrace, GRACE)
       }
       dragX = dragY = null
       engine.wake()
@@ -547,6 +567,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       if (e.button !== 0 || finger !== -1 || reduced.matches || !target || !view.visible) return
       const option = e.target instanceof Element ? e.target.closest('[role="radio"], [role="tab"]') : null
       if (!option) return
+      pressedOption = option as HTMLElement
       clearTimeout(holdTimer)
       clearTimeout(graceTimer)
       // A new press ends glass that was on its way out.
@@ -572,8 +593,11 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     }
     root.addEventListener('pointerdown', onDown)
     root.addEventListener('keydown', onKey, { capture: true })
+    // Both pans are the browser's: a vertical drag scrolls the page, a horizontal one scrolls a
+    // row that overflows (a tab row in an overflow-x-auto box), so hidden options stay reachable.
+    // Where nothing scrolls that way the pointer keeps coming to the lens and drag-select still works.
     const touchAction = root.style.touchAction
-    root.style.touchAction = 'pan-y'
+    root.style.touchAction = 'pan-x pan-y'
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
     })

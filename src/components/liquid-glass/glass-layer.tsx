@@ -192,8 +192,9 @@ export type GlassLayerProps = {
    * Hold the glass and drag: it follows the pointer a little way through a rubber band (small glass
    * from where it was pressed, larger glass once the pointer is past its edge), stretches along the
    * pull and thins across it, and swings back like gel when let go. The host is moved and scaled
-   * with CSS `translate` and `scale`, content included. Default `true`; `false` keeps the glass in
-   * its place. Glass that does not swell (`swell={false}`) is never pulled.
+   * with CSS `translate` and `scale`, content included. Default `false` (MoonTV: a pulled host
+   * moves under a tapping finger, so the tap's pointerup lands off it and the click never fires;
+   * the press swell still answers the tap). Glass that does not swell (`swell={false}`) is never pulled.
    */
   pull?: boolean
   /**
@@ -515,7 +516,7 @@ export function GlassLayer({
   swell = true,
   pulse,
   pulseHold,
-  pull = true,
+  pull = false,
   restHeight,
   optics,
 }: GlassLayerProps) {

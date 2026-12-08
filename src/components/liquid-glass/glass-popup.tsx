@@ -514,9 +514,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const greeting = settle > 0
     settle = Math.max(0, settle - dt)
     const hov = (hovered || greeting) && shut ? 1 : 0
-    // Shut, the control is a button: a pointer that holds it pulls it (PULL in engine.ts), and
-    // keeps it pressed outside it too. Open, its glass is the surface's, and stays where it is.
-    if (triggerView) triggerView.pull = shut
+    // Shut, the control is a button: a pointer that holds it keeps it pressed outside it too.
+    // It is not pulled after the pointer (MoonTV: a pulled trigger moves under a tapping finger,
+    // so the release lands off it and nothing opens; the press swell still answers the tap).
+    // Open, its glass is the surface's, and stays where it is.
     const down = (pressed || triggerView?.held === true) && shut
     const target = down ? Math.min(PRESS_SCALE, maxScale()) : hov ? Math.min(HOVER_SCALE, maxScale()) : 1
     const a = stepSpring(swPress, down ? 1 : 0, SPRINGS.press, dt)
@@ -1245,8 +1246,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       visible: false,
       // The light around a choice is the engine's on a growing surface; the others bring their own (see `light`).
       choices: grows,
-      // Shut, the control is a button, pulled after the pointer that holds it (see stepSwell).
-      pull: true,
+      // Shut, the control is a button, but it is not pulled after the pointer (MoonTV: a pulled
+      // trigger moves under a tapping finger, so the release lands off it and nothing opens).
+      pull: false,
       grow: 1,
       // The one place the springs advance; the popup's view reports the same answer.
       step: (dt, still) => {

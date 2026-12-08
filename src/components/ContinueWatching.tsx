@@ -97,9 +97,10 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
         {!loading && playRecords.length > 0 && (
           <GlassButton
             size='sm'
-            onClick={async () => {
-              await clearAllPlayRecords();
-              setPlayRecords([]);
+            onClick={() => {
+              // 不用 async：onClick 返回 Promise 会让 UI SDK Button 进入 pending，
+              // pending 期间的点按会被拒掉。直接 fire-and-forget，清完再刷新列表。
+              void clearAllPlayRecords().then(() => setPlayRecords([]));
             }}
           >
             {t('clearAll')}

@@ -37,7 +37,7 @@ export type GlassButtonProps = {
   iconPosition?: 'start' | 'end'
   /** Clear glass: how much tint covers the backdrop (0–1). */
   tint?: number
-  /** Hold and drag: the button follows the pointer a little way, stretches along the pull and swings back when let go. Default `true`. */
+  /** Hold and drag: the button follows the pointer a little way, stretches along the pull and swings back when let go. Default `false`: on touch the pull moves the button under the finger, so the tap's pointerup lands off it and the click never fires (MoonTV: header buttons often missed). The press swell still answers the tap. Set `pull` to opt back in. */
   pull?: boolean
   /** Render the glass on the single child element (e.g. a router `<Link>`) instead of a `<button>`. */
   asChild?: boolean
@@ -68,7 +68,7 @@ export function GlassButton({
   icon,
   iconPosition = 'end',
   tint,
-  pull = true,
+  pull = false,
   asChild = false,
   tempo,
   className = '',
