@@ -403,7 +403,7 @@ function HomeClient() {
       <GlassButton
         size='lg'
         material='tinted'
-        className='moontv-fab fixed right-4 z-[4000] w-12 !px-0 bg-purple-500 text-white hover:bg-purple-600 lg:hidden'
+        className='moontv-fab fixed right-4 z-[4000] w-12 !px-0 bg-[#3291FF] text-white hover:bg-[#2A7FE8] lg:hidden'
         icon={<Bot />}
         aria-label={t('aiAsk')}
         onClick={() => setShowAIChat(true)}

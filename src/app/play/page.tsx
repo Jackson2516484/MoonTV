@@ -2187,7 +2187,7 @@ function PlayPageClient() {
                     setShowAIChat(true);
                   }}
                   material='tinted'
-                  className='ml-2 flex-shrink-0 w-8 !px-0 bg-purple-500/10 text-purple-500'
+                  className='ml-2 flex-shrink-0 w-8 !px-0 bg-[#3291FF]/10 text-[#3291FF]'
                 />
               </h1>
 

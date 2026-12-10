@@ -67,7 +67,7 @@ export default function GlassPagination({
           onClick={onPrev}
           disabled={currentPage === 0 || loading}
           aria-label={t('prevPage')}
-          className='gap-1'
+          className='gap-2'
         >
           <ChevronLeft className='h-4 w-4' />
           {t('prevPage')}
@@ -87,7 +87,7 @@ export default function GlassPagination({
                 ? resolvedNextLabel
                 : t('loadedAll')
           }
-          className='gap-1'
+          className='gap-2'
         >
           {loading ? t('loading') : reachedLimit && maxPages ? t('pageLimitReached').replace('{max}', String(maxPages)) : resolvedNextLabel}
           <ChevronRight className='h-4 w-4' />

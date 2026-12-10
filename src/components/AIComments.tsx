@@ -115,7 +115,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
   if (!hasStartedLoading) {
     return (
       <GlassCard className='flex flex-col items-center justify-center px-6 py-10'>
-        <span className='mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-purple-500/15 text-purple-500'>
+        <span className='mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#3291FF]/15 text-[#3291FF]'>
           <Sparkles className='h-6 w-6' />
         </span>
         <p className='text-center font-medium text-gray-700 dark:text-gray-200'>
@@ -127,7 +127,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         <GlassButton
           onClick={startLoading}
           material='tinted'
-          className='mt-5 bg-purple-500 text-white'
+          className='mt-5 bg-[#3291FF] text-white'
           icon={<Bot />}
         >
           {t('generateComments')}
@@ -139,7 +139,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
   if (loading && comments.length === 0) {
     return (
       <GlassCard className='flex flex-col items-center justify-center px-6 py-10'>
-        <div className='mb-3 h-8 w-8 animate-spin rounded-full border-b-2 border-purple-500'></div>
+        <div className='mb-3 h-8 w-8 animate-spin rounded-full border-b-2 border-[#3291FF]'></div>
         <span className='text-gray-600 dark:text-gray-400'>
           {t('aiGeneratingComments')}
         </span>
@@ -156,7 +156,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         <GlassButton
           onClick={startLoading}
           material='tinted'
-          className='mt-2 bg-purple-500 text-white'
+          className='mt-2 bg-[#3291FF] text-white'
         >
           {t('cancel')} / {t('retry')}
         </GlassButton>
@@ -175,7 +175,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
           onClick={fetchComments}
           disabled={loading}
           icon={<RefreshCw className={loading ? 'animate-spin' : ''} />}
-          className='text-purple-600 dark:text-purple-300'
+          className='text-[#1E6FD9] dark:text-[#7AB8FF]'
         >
           {loading ? t('aiGenerating') : t('aiRegenerate')}
         </GlassButton>
@@ -201,7 +201,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
                       {comment.userName}
                     </span>
                     {renderStars(comment.rating)}
-                    <span className='inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2 py-0.5 text-xs text-purple-700 dark:text-purple-300'>
+                    <span className='inline-flex items-center gap-1 rounded-full bg-[#3291FF]/15 px-2 py-0.5 text-xs text-[#1E6FD9] dark:text-[#7AB8FF]'>
                       <Bot className='h-3 w-3' />
                       {t('aiGenerated')}
                     </span>

@@ -306,7 +306,7 @@ export default function AIChatPanel({
       {/* 头部：玻璃顶栏 */}
       <div className='liquid-glass-strong flex items-center justify-between px-4 py-3'>
         <div className='flex items-center gap-2.5 min-w-0'>
-          <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-500 shadow-md'>
+          <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3291FF] shadow-md'>
             <Bot size={17} className='text-white' />
           </div>
           <div className='min-w-0'>
@@ -349,7 +349,7 @@ export default function AIChatPanel({
             }`}
           >
             {message.role === 'assistant' && (
-              <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-500 shadow-md'>
+              <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#3291FF] shadow-md'>
                 <Bot size={15} className='text-white' />
               </div>
             )}
@@ -376,7 +376,7 @@ export default function AIChatPanel({
         {streaming && (
           <div className='flex justify-start'>
             <div className='flex max-w-[80%] gap-2.5'>
-              <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-500 shadow-md'>
+              <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#3291FF] shadow-md'>
                 <Bot size={15} className='text-white' />
               </div>
               <GlassCard className='flex items-center gap-2 rounded-[20px] px-4 py-2.5'>
@@ -434,7 +434,7 @@ export default function AIChatPanel({
                 key={chip.key}
                 size='sm'
                 onClick={chip.action}
-                icon={<chip.icon className='h-3.5 w-3.5 text-purple-500' />}
+                icon={<chip.icon className='h-3.5 w-3.5 text-[#3291FF]' />}
                 className='shrink-0'
               >
                 {chip.label}
@@ -526,7 +526,7 @@ export default function AIChatPanel({
             onClick={() => handleSendMessage()}
             disabled={(!input.trim() && !pendingImage) || streaming}
             material='tinted'
-            className='w-10 shrink-0 !px-0 bg-purple-500 text-white'
+            className='w-10 shrink-0 !px-0 bg-[#3291FF] text-white'
           />
         </div>
       </div>

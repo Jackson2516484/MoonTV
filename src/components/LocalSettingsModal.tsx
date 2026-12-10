@@ -161,7 +161,7 @@ export default function LocalSettingsModal({
           <section className='rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] p-4 space-y-4'>
             <div className='flex items-center justify-between'>
               <div className='flex items-center gap-2'>
-                <Bot className='w-5 h-5 text-purple-500' />
+                <Bot className='w-5 h-5 text-[#3291FF]' />
                 <span className='text-sm font-semibold text-gray-800 dark:text-gray-200'>
                   {t('aiSettings')}
                 </span>

@@ -95,7 +95,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
             <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
               {t('category')}
             </span>
-            <div className='overflow-x-auto'>
+            <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
               <CapsuleRow
                 options={moviePrimaryOptions}
                 activeValue={primarySelection || moviePrimaryOptions[0].value}
@@ -110,7 +110,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
             <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
               {t('region')}
             </span>
-            <div className='overflow-x-auto'>
+            <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
               <CapsuleRow
                 options={movieSecondaryOptions}
                 activeValue={
@@ -130,7 +130,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
             {t('mediaType')}
           </span>
-          <div className='overflow-x-auto'>
+          <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
             <CapsuleRow
               options={tvOptions}
               activeValue={secondarySelection || tvOptions[0].value}
@@ -147,7 +147,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
             {t('mediaType')}
           </span>
-          <div className='overflow-x-auto'>
+          <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
             <CapsuleRow
               options={showOptions}
               activeValue={secondarySelection || showOptions[0].value}
