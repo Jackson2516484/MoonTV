@@ -205,13 +205,6 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       }
       return null
     }
-    /** Whether the ancestor can still scroll further in the direction of dx
-     * (dx < 0 = finger moving left = content scrolls left, revealing the right). */
-    const canScrollFurther = (ancestor: HTMLElement, dx: number): boolean => {
-      if (dx < 0) return ancestor.scrollLeft < ancestor.scrollWidth - ancestor.clientWidth - 1
-      if (dx > 0) return ancestor.scrollLeft > 0
-      return false
-    }
     /** The selected highlight, faded out while the glass is apart from it. */
     let fade: Animation | null = null
     let color: Rgb = [0, 0, 0]
@@ -544,38 +537,31 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       }
       leave()
     }
+    // While the lens is dragged, keep the option under the finger in view:
+    // an overflowing row scrolls after the pill as it nears the edge, so an
+    // off-screen option (e.g. 纪录片) is reachable by dragging, not only by tapping.
+    const followScroll = () => {
+      if (!scrollAncestor || dragX === null) return
+      const near = nearest(dragX, dragY ?? my.x)
+      if (!near) return
+      const a = scrollAncestor.getBoundingClientRect()
+      const b = near.el.getBoundingClientRect()
+      if (b.right > a.right) scrollAncestor.scrollLeft += b.right - a.right + 4
+      else if (b.left < a.left) scrollAncestor.scrollLeft -= a.left - b.left + 4
+    }
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== finger) return
       const x = localX(e)
       const dx = x - downX
       const dy = e.clientY - root.getBoundingClientRect().top - downY
       if (!moved && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
-      // Touch: yield to native horizontal scrolling. A swipe meant to scroll
-      // the capsule row must reach the browser, not become drag-select: if
-      // the row can still scroll further in the direction of the move, do
-      // not set moved/dragX and do not grow glass under the finger — return
-      // early and let the browser scroll (it fires pointercancel, and onUp
-      // then chooses nothing). Mouse keeps the old drag-select behaviour:
-      // a mouse drag never scrolls an overflow row, so there is nothing to
-      // yield to.
-      if (
-        !moved &&
-        e.pointerType !== 'mouse' &&
-        Math.abs(dx) > Math.abs(dy) &&
-        scrollAncestor &&
-        scrollAncestor.scrollWidth > scrollAncestor.clientWidth + 1
-      ) {
-        if (canScrollFurther(scrollAncestor, dx)) {
-          if (holdTimer) {
-            clearTimeout(holdTimer)
-            holdTimer = 0
-          }
-          return
-        }
-        // At the scroll edge the row cannot move that way: require a larger
-        // deliberate drag before drag-select starts.
-        if (Math.abs(dx) < 10) return
-      }
+      // A drag that starts on an option belongs to the lens: the option's
+      // touch-action is pan-y (see liquid-glass.css), so the browser cannot
+      // take a horizontal move as a row scroll, and the pointer keeps coming
+      // here. A drag that starts on the track background is not a press at
+      // all (onDown only fires on an option), so the row still scrolls from
+      // there. Do not yield to scrolling here: yielding turned every pill
+      // drag into a row scroll, which is the opposite of dragging the pill.
       moved = true
       dragX = x
       // Dragged before it was held long enough: the glass appears now.
@@ -583,6 +569,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
         clearTimeout(holdTimer)
         appear()
       }
+      followScroll()
       engine.wake()
     }
     const onUp = (e: PointerEvent) => {
@@ -645,9 +632,10 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     }
     root.addEventListener('pointerdown', onDown)
     root.addEventListener('keydown', onKey, { capture: true })
-    // Both pans are the browser's: a vertical drag scrolls the page, a horizontal one scrolls a
-    // row that overflows (a tab row in an overflow-x-auto box), so hidden options stay reachable.
-    // Where nothing scrolls that way the pointer keeps coming to the lens and drag-select still works.
+    // The pans split by where the touch starts: on an option, only the vertical pan is the
+    // browser's (the page scrolls); the horizontal move drags the lens — the option's
+    // touch-action is pan-y (liquid-glass.css). On the track background the press never
+    // starts, so a horizontal drag there scrolls an overflowing row instead.
     const touchAction = root.style.touchAction
     root.style.touchAction = 'pan-x pan-y'
     const io = new IntersectionObserver(([entry]) => {

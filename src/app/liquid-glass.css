@@ -125,6 +125,15 @@ html.dark .moontv-page-bg {
  * 过渡由 JS 关掉（内联 transition: none），松手再恢复弹簧曲线。 */
 .glass-drag { touch-action: pan-y; }
 .glass-drag--vertical { touch-action: pan-x; }
+/* A touch that starts on a capsule / nav option belongs to the lens: the pill
+ * follows the finger horizontally, so the browser must not take the move as a
+ * row scroll (pan-y only: the page still scrolls vertically). A touch that
+ * starts on the track background keeps pan-x pan-y, so an overflowing row can
+ * still be scrolled by dragging its empty track. */
+[data-glass-host] [role='radio'],
+[data-glass-host] [role='tab'] {
+  touch-action: pan-y;
+}
 
 .dark .glass-indicator {
   background: rgba(255, 255, 255, 0.14);
