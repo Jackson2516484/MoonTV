@@ -32,6 +32,7 @@ const CapsuleRow: React.FC<{
     <GlassTabs
       aria-label={ariaLabel}
       size='md'
+      className='w-max shrink-0'
       value={activeValue ?? null}
       onValueChange={(value) => {
         if (value !== activeValue) onChange(value);
@@ -95,7 +96,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
             <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
               {t('category')}
             </span>
-            <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
+            <div className='w-full min-w-0 max-w-full overflow-x-auto scrollbar-hide scroll-smooth [touch-action:pan-x_pan-y] [overscroll-behavior-x:contain]'>
               <CapsuleRow
                 options={moviePrimaryOptions}
                 activeValue={primarySelection || moviePrimaryOptions[0].value}
@@ -110,7 +111,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
             <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
               {t('region')}
             </span>
-            <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
+            <div className='w-full min-w-0 max-w-full overflow-x-auto scrollbar-hide scroll-smooth [touch-action:pan-x_pan-y] [overscroll-behavior-x:contain]'>
               <CapsuleRow
                 options={movieSecondaryOptions}
                 activeValue={
@@ -130,7 +131,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
             {t('mediaType')}
           </span>
-          <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
+          <div className='w-full min-w-0 max-w-full overflow-x-auto scrollbar-hide scroll-smooth [touch-action:pan-x_pan-y] [overscroll-behavior-x:contain]'>
             <CapsuleRow
               options={tvOptions}
               activeValue={secondarySelection || tvOptions[0].value}
@@ -147,7 +148,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
           <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
             {t('mediaType')}
           </span>
-          <div className='min-w-0 overflow-x-auto [touch-action:pan-x_pan-y]'>
+          <div className='w-full min-w-0 max-w-full overflow-x-auto scrollbar-hide scroll-smooth [touch-action:pan-x_pan-y] [overscroll-behavior-x:contain]'>
             <CapsuleRow
               options={showOptions}
               activeValue={secondarySelection || showOptions[0].value}

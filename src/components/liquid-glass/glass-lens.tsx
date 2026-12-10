@@ -192,6 +192,26 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     let leaving = false
     let holdTimer = 0
     let graceTimer = 0
+    /** Nearest ancestor that can scroll horizontally (the capsule row's
+     * overflow-x-auto wrapper). The lens yields to it on touch, so a swipe
+     * meant to scroll the row is not hijacked into drag-select. */
+    let scrollAncestor: HTMLElement | null = null
+    const findScrollAncestor = (): HTMLElement | null => {
+      let el: HTMLElement | null = root.parentElement
+      while (el) {
+        const st = getComputedStyle(el)
+        if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1) return el
+        el = el.parentElement
+      }
+      return null
+    }
+    /** Whether the ancestor can still scroll further in the direction of dx
+     * (dx < 0 = finger moving left = content scrolls left, revealing the right). */
+    const canScrollFurther = (ancestor: HTMLElement, dx: number): boolean => {
+      if (dx < 0) return ancestor.scrollLeft < ancestor.scrollWidth - ancestor.clientWidth - 1
+      if (dx > 0) return ancestor.scrollLeft > 0
+      return false
+    }
     /** The selected highlight, faded out while the glass is apart from it. */
     let fade: Animation | null = null
     let color: Rgb = [0, 0, 0]
@@ -249,6 +269,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       return best
     }
     const stop = () => {
+      scrollAncestor = null
       active = false
       press.x = press.v = 0
       apart = leaving = false
@@ -414,6 +435,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
         pressed = false
         finger = -1
         dragX = dragY = null
+        scrollAncestor = null
         stop()
       },
     }
@@ -525,7 +547,35 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== finger) return
       const x = localX(e)
-      if (!moved && Math.abs(x - downX) < 4) return
+      const dx = x - downX
+      const dy = e.clientY - root.getBoundingClientRect().top - downY
+      if (!moved && Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+      // Touch: yield to native horizontal scrolling. A swipe meant to scroll
+      // the capsule row must reach the browser, not become drag-select: if
+      // the row can still scroll further in the direction of the move, do
+      // not set moved/dragX and do not grow glass under the finger — return
+      // early and let the browser scroll (it fires pointercancel, and onUp
+      // then chooses nothing). Mouse keeps the old drag-select behaviour:
+      // a mouse drag never scrolls an overflow row, so there is nothing to
+      // yield to.
+      if (
+        !moved &&
+        e.pointerType !== 'mouse' &&
+        Math.abs(dx) > Math.abs(dy) &&
+        scrollAncestor &&
+        scrollAncestor.scrollWidth > scrollAncestor.clientWidth + 1
+      ) {
+        if (canScrollFurther(scrollAncestor, dx)) {
+          if (holdTimer) {
+            clearTimeout(holdTimer)
+            holdTimer = 0
+          }
+          return
+        }
+        // At the scroll edge the row cannot move that way: require a larger
+        // deliberate drag before drag-select starts.
+        if (Math.abs(dx) < 10) return
+      }
       moved = true
       dragX = x
       // Dragged before it was held long enough: the glass appears now.
@@ -560,6 +610,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
         else graceTimer = window.setTimeout(moved ? leave : chooseAfterGrace, GRACE)
       }
       dragX = dragY = null
+      scrollAncestor = null
       engine.wake()
     }
     const onDown = (e: PointerEvent) => {
@@ -575,6 +626,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       pressed = true
       finger = e.pointerId
       moved = false
+      scrollAncestor = findScrollAncestor()
       downX = localX(e)
       downY = e.clientY - root.getBoundingClientRect().top
       // The glass opens where the press lands. On the selected option the lens opens in place,
